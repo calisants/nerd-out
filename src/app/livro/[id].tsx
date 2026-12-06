@@ -3,11 +3,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { BarraProgresso, Botao, Capa, Cartao, progressoDoLivro, Titulo } from '../../components/ui';
+import { BarraProgresso, Botao, BotaoApagar, Capa, Cartao, progressoDoLivro, Titulo } from '../../components/ui';
 import { useDados } from '../../lib/dados';
 import { formatarData } from '../../lib/datas';
 import { cores } from '../../lib/tema';
 import { NOMES_STATUS, StatusLivro } from '../../lib/types';
+import { voltar } from '../../lib/navegacao';
 
 export default function PaginaDoLivro() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -98,9 +99,7 @@ export default function PaginaDoLivro() {
                 {formatarData(a.criadoEm)}
                 {a.pagina ? ` · pág. ${a.pagina}` : ''}
               </Text>
-              <Pressable onPress={() => removerAnotacao(a.id)} accessibilityRole="button">
-                <Text style={s.apagar}>Apagar</Text>
-              </Pressable>
+              <BotaoApagar onApagar={() => removerAnotacao(a.id)} />
             </View>
           </View>
         ))}
@@ -115,7 +114,7 @@ export default function PaginaDoLivro() {
             variante="perigo"
             onPress={() => {
               removerLivro(livro.id);
-              router.back();
+              voltar('/estante');
             }}
           />
           <Botao texto="Cancelar" variante="secundario" onPress={() => setConfirmarRemocao(false)} />
@@ -159,6 +158,5 @@ const s = StyleSheet.create({
   nota: { borderLeftWidth: 3, borderLeftColor: cores.rosaForte, paddingLeft: 10, marginBottom: 14, gap: 4 },
   notaTipo: { fontSize: 12, fontWeight: '700', color: cores.rosaForte, textTransform: 'uppercase' },
   notaTexto: { fontSize: 15, color: cores.texto, lineHeight: 21 },
-  notaRodape: { flexDirection: 'row', justifyContent: 'space-between' },
-  apagar: { fontSize: 13, color: cores.rosaForte },
+  notaRodape: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

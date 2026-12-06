@@ -1,14 +1,13 @@
 // Tela Início: "Seu repertório de curiosidades", no estilo da tela de referência.
 import { Link, router } from 'expo-router';
-import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Roda, Rosca, useRoleta } from '../../components/graficos';
+import { Rosca } from '../../components/graficos';
 import { BarraProgresso, Botao, Cartao, progressoDoLivro, Titulo } from '../../components/ui';
 import { useDados } from '../../lib/dados';
 import { calcularSequencia, formatarData } from '../../lib/datas';
-import { itensPorHobby, hobbyFavorito, sugestoesPara, temasExplorados } from '../../lib/estatisticas';
-import { hobby, HOBBIES, NOMES_TIPO, Sugestao } from '../../lib/hobbies';
+import { itensPorHobby, hobbyFavorito, sugestoesPara } from '../../lib/estatisticas';
+import { hobby, HOBBIES } from '../../lib/hobbies';
 import { calcularConquistas, listarFeitos, noPeriodo } from '../../lib/jornada';
 import { cores, raio } from '../../lib/tema';
 
@@ -23,19 +22,9 @@ function CartaoNumero({ rotulo, valor, fundo }: { rotulo: string; valor: string;
   );
 }
 
-function sortearIdeia(hobbies: string[], salvas: Set<string>) {
-  const indiceHobby = Math.floor(Math.random() * hobbies.length);
-  const h = hobby(hobbies[indiceHobby]);
-  const opcoes = h.sugestoes.filter((x) => !salvas.has(x.id));
-  const lista = opcoes.length ? opcoes : h.sugestoes;
-  return { indiceHobby, hobbyId: h.id, sugestao: lista[Math.floor(Math.random() * lista.length)] };
-}
-
 export default function Inicio() {
   const { livros, temas, registros, anotacoes, diasComLeitura, hobbies, carregado, sessao, sair, salvarSugestao } =
     useDados();
-  const roleta = useRoleta(hobbies.length);
-  const [ideia, setIdeia] = useState<{ hobbyId: string; sugestao: Sugestao } | null>(null);
 
   if (!carregado) {
     return (
@@ -46,7 +35,6 @@ export default function Inicio() {
     );
   }
 
-  const salvas = new Set(temas.map((t) => t.sugestaoId).filter(Boolean) as string[]);
   const sequencia = calcularSequencia(new Set(diasComLeitura));
   const favorito = hobbyFavorito(livros, temas);
   const ideiasSalvas = temas.filter((t) => t.status === 'quero').length;
@@ -58,7 +46,9 @@ export default function Inicio() {
     cor: h.corForte,
   }));
   const sugestoes = sugestoesPara(hobbies, temas, 3);
-  const feitosNoMes = listarFeitos(livros, temas).filter((f) => noPeriodo(f.quando, 'mes')).length;
+  // "Coisas feitas" conta igual à Minha jornada: livros lidos + temas em "Feitos" (sem os abandonados).
+  const feitos = listarFeitos(livros, temas).filter((f) => !f.parei);
+  const feitosNoMes = feitos.filter((f) => noPeriodo(f.quando, 'mes')).length;
   const conquistas = calcularConquistas({ livros, temas, registros, anotacoes, diasComLeitura });
   const ganhas = conquistas.filter((c) => c.atual >= c.meta).length;
 
@@ -108,26 +98,19 @@ export default function Inicio() {
     .sort((a, b) => b.quando.localeCompare(a.quando))
     .slice(0, 3);
 
-  function sortear() {
-    if (!hobbies.length) return;
-    const r = sortearIdeia(hobbies, salvas);
-    setIdeia(null);
-    roleta.girar(r.indiceHobby, () => setIdeia({ hobbyId: r.hobbyId, sugestao: r.sugestao }));
-  }
-
   return (
     <ScrollView contentContainerStyle={s.tela}>
       <Text style={s.titulo}>Seu repertório de curiosidades</Text>
 
       <View style={s.grade}>
-        <CartaoNumero rotulo="Temas explorados" valor={String(temasExplorados(livros, temas))} fundo={cores.lilas} />
+        <CartaoNumero rotulo="Coisas feitas" valor={String(feitos.length)} fundo={cores.lilas} />
         <CartaoNumero rotulo="Ideias salvas" valor={String(ideiasSalvas)} fundo={cores.rosa} />
         <CartaoNumero
           rotulo="Sequência"
           valor={`${sequencia} ${sequencia === 1 ? 'dia' : 'dias'}`}
           fundo={cores.verde}
         />
-        <CartaoNumero rotulo="Categoria favorita" valor={favorito ? favorito.nome : '—'} fundo={cores.amarelo} />
+        <CartaoNumero rotulo="Hobby favorito" valor={favorito ? favorito.nome : '—'} fundo={cores.amarelo} />
       </View>
 
       <Pressable onPress={() => router.push('/jornada')} accessibilityRole="link" style={s.jornada}>
@@ -144,36 +127,11 @@ export default function Inicio() {
 
       <View style={s.duasColunas}>
         <Cartao style={s.coluna}>
-          <Titulo style={{ marginBottom: 2 }}>Roleta de ideias</Titulo>
-          <Text style={[s.suave, { marginBottom: 12 }]}>O que vamos descobrir hoje?</Text>
-          <Roda
-            fatias={hobbies.map((id) => ({ rotulo: hobby(id).emoji, cor: hobby(id).cor }))}
-            giro={roleta.giro}
-            tamanho={200}
-          />
-          <View style={{ marginTop: 14 }}>
-            <Botao texto={roleta.girando ? 'Girando…' : 'Sortear tema'} onPress={sortear} desativado={roleta.girando} />
-          </View>
-          {ideia && (
-            <View style={[s.ideia, { borderColor: hobby(ideia.hobbyId).corForte }]}>
-              <Text style={[s.etiqueta, { color: hobby(ideia.hobbyId).corForte }]}>
-                {hobby(ideia.hobbyId).emoji} {NOMES_TIPO[ideia.sugestao.tipo]}
-              </Text>
-              <Text style={s.ideiaTitulo}>{ideia.sugestao.titulo}</Text>
-              <Text style={s.suave}>{ideia.sugestao.descricao}</Text>
-              {salvas.has(ideia.sugestao.id) ? (
-                <Text style={[s.suave, { color: cores.verdeForte, marginTop: 8 }]}>Já está nos seus temas ✓</Text>
-              ) : (
-                <View style={{ marginTop: 10 }}>
-                  <Botao
-                    texto="Salvar ideia"
-                    variante="secundario"
-                    onPress={() => salvarSugestao(ideia.hobbyId, ideia.sugestao)}
-                  />
-                </View>
-              )}
-            </View>
-          )}
+          <Titulo style={{ marginBottom: 2 }}>🎡 Roleta</Titulo>
+          <Text style={[s.suave, { marginBottom: 12 }]}>
+            Sem ideia do que fazer? Gire a roleta para sortear um desafio rápido ou uma ideia para explorar.
+          </Text>
+          <Botao texto="Girar a roleta" onPress={() => router.push('/roleta')} />
         </Cartao>
 
         <Cartao style={s.coluna}>
@@ -297,8 +255,6 @@ const s = StyleSheet.create({
   coluna: { flexBasis: 320, flexGrow: 1 },
   suave: { fontSize: 14, color: cores.textoSuave, lineHeight: 20 },
   suavePequeno: { fontSize: 12, color: cores.textoSuave },
-  ideia: { marginTop: 14, borderWidth: 2, borderRadius: 12, padding: 12, gap: 4 },
-  ideiaTitulo: { fontSize: 17, fontWeight: '700', color: cores.texto },
   etiqueta: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
   repertorio: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
   legenda: { flexDirection: 'row', alignItems: 'center', gap: 8 },
