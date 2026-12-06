@@ -24,18 +24,26 @@ npm run web      # abre no navegador
 npm start        # mostra um QR code: abra com o app Expo Go no celular
 ```
 
-## Onde ficam os dados
+## Login e onde ficam os dados
 
-Por enquanto, tudo fica salvo no próprio aparelho (no site, no navegador).
-Toda a leitura e escrita de dados está em `src/lib/dados.tsx`. O próximo passo é ligar
-login e nuvem (Supabase) ali, para o que você anota no celular aparecer no computador.
+Para usar, crie uma conta com e-mail e senha na primeira tela.
+Os dados ficam no Supabase (projeto **Anaquim**, tabelas com o prefixo `nerdout_`),
+então o que você anota no celular aparece no computador.
+
+- Cada pessoa só enxerga os próprios livros e anotações (regras de segurança RLS).
+- O endereço e a chave pública ficam no arquivo `.env`. A chave publishable foi feita para ficar no app.
+- As tabelas estão descritas em `supabase/migrations/`.
+- Se o aparelho tinha dados da primeira versão (sem login), eles são enviados para a conta no primeiro login.
+- Toda a leitura e escrita de dados está em `src/lib/dados.tsx`.
 
 ## Estrutura
 
 ```
 src/app/            telas (cada arquivo é uma tela)
+  entrar.tsx        entrar / criar conta
   (abas)/           Início, Estante e Roleta (barra de baixo)
   livro/            adicionar livro, página do livro, nova anotação
 src/components/     peças visuais reaproveitadas
-src/lib/            dados, cores, busca de livros, desafios
+src/lib/            dados (Supabase), cores, busca de livros, desafios
+supabase/           tabelas do banco
 ```

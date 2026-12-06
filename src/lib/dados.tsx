@@ -1,13 +1,19 @@
-// Guarda os livros e as anotações no próprio aparelho (no site, fica no navegador).
-// Toda a leitura e escrita de dados passa por este arquivo. Assim, quando formos
-// ligar o login e a nuvem (Supabase), só este arquivo muda: as telas continuam iguais.
+// Toda a leitura e escrita de dados do app passa por este arquivo.
+// Os dados ficam na nuvem (Supabase), ligados à conta de quem entrou.
+// Assim, o que você anota no celular aparece no computador, e vice-versa.
+//
+// Como funciona: a tela muda na hora (sem esperar a internet) e, ao mesmo tempo,
+// a mudança é enviada para a nuvem. Se o envio falhar, aparece um aviso.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { chaveDoDia } from './datas';
+import { supabase } from './supabase';
 import type { Anotacao, Livro, StatusLivro } from './types';
 
-const CHAVE = 'nerd-out:v1';
+// Onde a primeira versão do app guardava tudo no aparelho (antes do login existir).
+const CHAVE_LOCAL_ANTIGA = 'nerd-out:v1';
 
 type Estado = {
   livros: Livro[];
@@ -15,10 +21,16 @@ type Estado = {
   diasComLeitura: string[]; // ex.: ["2026-12-04", "2026-12-05"]
 };
 
-type Acoes = {
+type Valor = Estado & {
+  sessao: Session | null;
+  verificandoLogin: boolean;
   carregado: boolean;
+  erroNuvem: string | null;
+  limparErro: () => void;
+  entrar: (email: string, senha: string) => Promise<string | null>;
+  criarConta: (email: string, senha: string) => Promise<{ erro: string | null; precisaConfirmar: boolean }>;
+  sair: () => Promise<void>;
   adicionarLivro: (dados: Omit<Livro, 'id' | 'criadoEm' | 'paginaAtual'> & { paginaAtual?: number }) => Livro;
-  atualizarLivro: (id: string, mudancas: Partial<Livro>) => void;
   mudarStatus: (id: string, status: StatusLivro) => void;
   atualizarPagina: (id: string, pagina: number) => void;
   removerLivro: (id: string) => void;
@@ -28,38 +40,174 @@ type Acoes = {
 };
 
 const vazio: Estado = { livros: [], anotacoes: [], diasComLeitura: [] };
-const Contexto = createContext<(Estado & Acoes) | null>(null);
+const Contexto = createContext<Valor | null>(null);
 
 function novoId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-function comDiaDeHoje(dias: string[]) {
-  const hoje = chaveDoDia(new Date());
-  return dias.includes(hoje) ? dias : [...dias, hoje];
+// ---- Conversão entre o formato do app (camelCase) e o das tabelas (snake_case) ----
+function livroParaLinha(l: Livro) {
+  return {
+    id: l.id,
+    titulo: l.titulo,
+    autor: l.autor,
+    capa_url: l.capaUrl ?? null,
+    total_paginas: l.totalPaginas ?? null,
+    pagina_atual: l.paginaAtual,
+    genero: l.genero ?? null,
+    status: l.status,
+    criado_em: l.criadoEm,
+    terminado_em: l.terminadoEm ?? null,
+    atualizado_em: new Date().toISOString(),
+  };
+}
+function linhaParaLivro(r: any): Livro {
+  return {
+    id: r.id,
+    titulo: r.titulo,
+    autor: r.autor,
+    capaUrl: r.capa_url ?? undefined,
+    totalPaginas: r.total_paginas ?? undefined,
+    paginaAtual: r.pagina_atual,
+    genero: r.genero ?? undefined,
+    status: r.status,
+    criadoEm: r.criado_em,
+    terminadoEm: r.terminado_em ?? undefined,
+  };
+}
+function anotacaoParaLinha(a: Anotacao) {
+  return {
+    id: a.id,
+    livro_id: a.livroId,
+    tipo: a.tipo,
+    texto: a.texto,
+    pagina: a.pagina ?? null,
+    criado_em: a.criadoEm,
+  };
+}
+function linhaParaAnotacao(r: any): Anotacao {
+  return {
+    id: r.id,
+    livroId: r.livro_id,
+    tipo: r.tipo,
+    texto: r.texto,
+    pagina: r.pagina ?? undefined,
+    criadoEm: r.criado_em,
+  };
+}
+
+// Traduz as mensagens de erro mais comuns do login para português.
+function traduzirErro(msg: string): string {
+  const m = msg.toLowerCase();
+  if (m.includes('invalid login credentials')) return 'E-mail ou senha errados.';
+  if (m.includes('email not confirmed')) return 'Falta confirmar o e-mail. Abra o link que chegou na sua caixa de entrada.';
+  if (m.includes('already registered')) return 'Esse e-mail já tem conta. Use "Entrar".';
+  if (m.includes('password should be at least')) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (m.includes('invalid') && m.includes('email')) return 'Esse e-mail não parece válido.';
+  if (m.includes('rate limit')) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
+  if (m.includes('fetch') || m.includes('network')) return 'Sem conexão com a internet.';
+  return msg;
 }
 
 export function ProvedorDeDados({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<Estado>(vazio);
-  const [carregado, setCarregado] = useState(false);
+  const [sessao, setSessao] = useState<Session | null>(null);
+  const [verificandoLogin, setVerificandoLogin] = useState(true);
+  // Para qual conta os dados em "estado" foram carregados (evita mostrar dados de outra conta).
+  const [dadosDaConta, setDadosDaConta] = useState<string | null>(null);
+  const [erroNuvem, setErroNuvem] = useState<string | null>(null);
 
-  // 1) Ao abrir o app, lê o que estava salvo.
+  // Cópia sempre atualizada do estado, para as ações lerem o valor mais recente.
+  const estadoRef = useRef(estado);
   useEffect(() => {
-    AsyncStorage.getItem(CHAVE)
-      .then((texto) => {
-        if (texto) setEstado({ ...vazio, ...JSON.parse(texto) });
-      })
-      .finally(() => setCarregado(true));
+    estadoRef.current = estado;
+  }, [estado]);
+
+  // 1) Descobre se já tem alguém logado e acompanha entradas/saídas.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSessao(data.session);
+      setVerificandoLogin(false);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_evento, novaSessao) => {
+      setSessao(novaSessao);
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
-  // 2) Sempre que algo muda, salva de novo.
-  useEffect(() => {
-    if (carregado) AsyncStorage.setItem(CHAVE, JSON.stringify(estado));
-  }, [estado, carregado]);
+  const usuarioId = sessao?.user.id;
 
-  const acoes = useMemo<Acoes>(
-    () => ({
+  // 2) Quando alguém entra, busca os dados dessa pessoa na nuvem.
+  useEffect(() => {
+    if (!usuarioId) return;
+    let cancelado = false;
+    (async () => {
+      await migrarDadosLocais();
+      const [livros, anotacoes, dias] = await Promise.all([
+        supabase.from('nerdout_livros').select('*').order('criado_em', { ascending: false }),
+        supabase.from('nerdout_anotacoes').select('*').order('criado_em', { ascending: false }),
+        supabase.from('nerdout_dias_leitura').select('dia'),
+      ]);
+      if (cancelado) return;
+      const erro = livros.error ?? anotacoes.error ?? dias.error;
+      if (erro) setErroNuvem('Não consegui carregar seus dados: ' + traduzirErro(erro.message));
+      setEstado({
+        livros: (livros.data ?? []).map(linhaParaLivro),
+        anotacoes: (anotacoes.data ?? []).map(linhaParaAnotacao),
+        diasComLeitura: (dias.data ?? []).map((d: any) => d.dia),
+      });
+      setDadosDaConta(usuarioId);
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [usuarioId]);
+
+  // Envia uma mudança para a nuvem e avisa se der errado.
+  const enviar = useCallback(async (operacao: PromiseLike<{ error: { message: string } | null }>) => {
+    const { error } = await operacao;
+    if (error) setErroNuvem('Não consegui salvar na nuvem: ' + traduzirErro(error.message));
+  }, []);
+
+  const carregado = !!usuarioId && dadosDaConta === usuarioId;
+  const visivel = carregado ? estado : vazio;
+
+  const valor = useMemo<Valor>(() => {
+    function registrarDiaDeHoje() {
+      const hoje = chaveDoDia(new Date());
+      if (estadoRef.current.diasComLeitura.includes(hoje)) return;
+      setEstado((e) => ({ ...e, diasComLeitura: [...e.diasComLeitura, hoje] }));
+      enviar(supabase.from('nerdout_dias_leitura').upsert({ dia: hoje }, { ignoreDuplicates: true }));
+    }
+
+    function salvarLivro(livro: Livro) {
+      setEstado((e) => ({ ...e, livros: e.livros.map((l) => (l.id === livro.id ? livro : l)) }));
+      enviar(supabase.from('nerdout_livros').update(livroParaLinha(livro)).eq('id', livro.id));
+    }
+
+    return {
+      ...visivel,
+      sessao,
+      verificandoLogin,
       carregado,
+      erroNuvem,
+      limparErro: () => setErroNuvem(null),
+
+      async entrar(email, senha) {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
+        return error ? traduzirErro(error.message) : null;
+      },
+      async criarConta(email, senha) {
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password: senha });
+        if (error) return { erro: traduzirErro(error.message), precisaConfirmar: false };
+        // Se o Supabase pede confirmação de e-mail, a conta é criada mas ainda sem sessão.
+        return { erro: null, precisaConfirmar: !data.session };
+      },
+      async sair() {
+        await supabase.auth.signOut();
+      },
+
       adicionarLivro(dados) {
         const livro: Livro = {
           ...dados,
@@ -69,40 +217,27 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
           terminadoEm: dados.status === 'lido' ? new Date().toISOString() : undefined,
         };
         setEstado((e) => ({ ...e, livros: [livro, ...e.livros] }));
+        enviar(supabase.from('nerdout_livros').insert(livroParaLinha(livro)));
         return livro;
       },
-      atualizarLivro(id, mudancas) {
-        setEstado((e) => ({
-          ...e,
-          livros: e.livros.map((l) => (l.id === id ? { ...l, ...mudancas } : l)),
-        }));
-      },
       mudarStatus(id, status) {
-        setEstado((e) => ({
-          ...e,
-          livros: e.livros.map((l) => {
-            if (l.id !== id) return l;
-            const terminou = status === 'lido';
-            return {
-              ...l,
-              status,
-              terminadoEm: terminou ? new Date().toISOString() : undefined,
-              paginaAtual: terminou && l.totalPaginas ? l.totalPaginas : l.paginaAtual,
-            };
-          }),
-        }));
+        const l = estadoRef.current.livros.find((x) => x.id === id);
+        if (!l) return;
+        const terminou = status === 'lido';
+        salvarLivro({
+          ...l,
+          status,
+          terminadoEm: terminou ? new Date().toISOString() : undefined,
+          paginaAtual: terminou && l.totalPaginas ? l.totalPaginas : l.paginaAtual,
+        });
       },
       atualizarPagina(id, pagina) {
-        setEstado((e) => ({
-          ...e,
-          diasComLeitura: comDiaDeHoje(e.diasComLeitura),
-          livros: e.livros.map((l) => {
-            if (l.id !== id) return l;
-            const limite = l.totalPaginas ?? Number.MAX_SAFE_INTEGER;
-            const nova = Math.max(0, Math.min(pagina, limite));
-            return { ...l, paginaAtual: nova, status: l.status === 'quero-ler' && nova > 0 ? 'lendo' : l.status };
-          }),
-        }));
+        const l = estadoRef.current.livros.find((x) => x.id === id);
+        if (!l) return;
+        const limite = l.totalPaginas ?? Number.MAX_SAFE_INTEGER;
+        const nova = Math.max(0, Math.min(pagina, limite));
+        salvarLivro({ ...l, paginaAtual: nova, status: l.status === 'quero-ler' && nova > 0 ? 'lendo' : l.status });
+        registrarDiaDeHoje();
       },
       removerLivro(id) {
         setEstado((e) => ({
@@ -110,26 +245,53 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
           livros: e.livros.filter((l) => l.id !== id),
           anotacoes: e.anotacoes.filter((a) => a.livroId !== id),
         }));
+        // As anotações do livro são apagadas junto na nuvem (on delete cascade).
+        enviar(supabase.from('nerdout_livros').delete().eq('id', id));
       },
       adicionarAnotacao(dados) {
         const anotacao: Anotacao = { ...dados, id: novoId(), criadoEm: new Date().toISOString() };
-        setEstado((e) => ({
-          ...e,
-          anotacoes: [anotacao, ...e.anotacoes],
-          diasComLeitura: comDiaDeHoje(e.diasComLeitura),
-        }));
+        setEstado((e) => ({ ...e, anotacoes: [anotacao, ...e.anotacoes] }));
+        enviar(supabase.from('nerdout_anotacoes').insert(anotacaoParaLinha(anotacao)));
+        registrarDiaDeHoje();
       },
       removerAnotacao(id) {
         setEstado((e) => ({ ...e, anotacoes: e.anotacoes.filter((a) => a.id !== id) }));
+        enviar(supabase.from('nerdout_anotacoes').delete().eq('id', id));
       },
-      marcarDiaDeLeitura() {
-        setEstado((e) => ({ ...e, diasComLeitura: comDiaDeHoje(e.diasComLeitura) }));
-      },
-    }),
-    [carregado]
-  );
+      marcarDiaDeLeitura: registrarDiaDeHoje,
+    };
+  }, [visivel, sessao, verificandoLogin, carregado, erroNuvem, enviar]);
 
-  return <Contexto.Provider value={{ ...estado, ...acoes }}>{children}</Contexto.Provider>;
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
+// Se este aparelho tem dados da primeira versão (antes do login), envia tudo
+// para a conta que acabou de entrar e depois apaga a cópia local.
+async function migrarDadosLocais() {
+  const texto = await AsyncStorage.getItem(CHAVE_LOCAL_ANTIGA);
+  if (!texto) return;
+  try {
+    const antigo: Estado = { ...vazio, ...JSON.parse(texto) };
+    if (antigo.livros.length) {
+      const r = await supabase.from('nerdout_livros').upsert(antigo.livros.map(livroParaLinha));
+      if (r.error) return; // tenta de novo na próxima vez
+    }
+    const idsLivros = new Set(antigo.livros.map((l) => l.id));
+    const notas = antigo.anotacoes.filter((a) => idsLivros.has(a.livroId));
+    if (notas.length) {
+      const r = await supabase.from('nerdout_anotacoes').upsert(notas.map(anotacaoParaLinha));
+      if (r.error) return;
+    }
+    if (antigo.diasComLeitura.length) {
+      const r = await supabase
+        .from('nerdout_dias_leitura')
+        .upsert(antigo.diasComLeitura.map((dia) => ({ dia })), { ignoreDuplicates: true });
+      if (r.error) return;
+    }
+    await AsyncStorage.removeItem(CHAVE_LOCAL_ANTIGA);
+  } catch {
+    // Dados locais estragados: ignora para não travar o app.
+  }
 }
 
 export function useDados() {

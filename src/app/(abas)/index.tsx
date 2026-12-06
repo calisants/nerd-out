@@ -1,6 +1,6 @@
 // Tela 1: Início. Mostra o resumo da sua leitura em 4 cartões coloridos.
 import { Link, router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BarraProgresso, Botao, Capa, Cartao, progressoDoLivro, Titulo } from '../../components/ui';
 import { useDados } from '../../lib/dados';
@@ -19,7 +19,7 @@ function CartaoNumero({ rotulo, valor, fundo }: { rotulo: string; valor: string;
 }
 
 export default function Inicio() {
-  const { livros, anotacoes, diasComLeitura } = useDados();
+  const { livros, anotacoes, diasComLeitura, carregado, sessao, sair } = useDados();
 
   const anoAtual = new Date().getFullYear();
   const lidosNoAno = livros.filter(
@@ -36,6 +36,15 @@ export default function Inicio() {
   const generoFavorito = Object.entries(contagem).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—';
 
   const ultimas = anotacoes.slice(0, 3);
+
+  if (!carregado) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+        <ActivityIndicator color={cores.lilasForte} size="large" />
+        <Text style={s.vazio}>Buscando sua estante…</Text>
+      </View>
+    );
+  }
 
   return (
     <ScrollView contentContainerStyle={s.tela}>
@@ -97,6 +106,13 @@ export default function Inicio() {
           })
         )}
       </Cartao>
+
+      <View style={s.conta}>
+        <Text style={s.livroInfo}>Conta: {sessao?.user.email}</Text>
+        <Pressable onPress={sair} accessibilityRole="button">
+          <Text style={s.sair}>Sair</Text>
+        </Pressable>
+      </View>
     </ScrollView>
   );
 }
@@ -113,5 +129,7 @@ const s = StyleSheet.create({
   livroTitulo: { fontSize: 16, fontWeight: '600', color: cores.texto },
   livroInfo: { fontSize: 13, color: cores.textoSuave },
   anotacao: { borderLeftWidth: 3, borderLeftColor: cores.rosaForte, paddingLeft: 10, marginBottom: 12, gap: 4 },
+  conta: { alignItems: 'center', gap: 6, paddingVertical: 8 },
+  sair: { color: cores.rosaForte, fontSize: 15, fontWeight: '600' },
   anotacaoTexto: { fontSize: 15, color: cores.texto },
 });
