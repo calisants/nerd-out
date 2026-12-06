@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Estrelas, Opcoes } from '../../components/avaliacao';
+import { Foto } from '../../components/foto';
 import { BarraProgresso, Botao, BotaoApagar, Cartao, Titulo } from '../../components/ui';
 import { deNovoDe, notaDe, situacaoDe } from '../../lib/avaliacao';
 import { useDados } from '../../lib/dados';
+import { apagarFoto, enviarFoto, escolherFoto, mensagemDeErroDaFoto } from '../../lib/fotos';
 import { formatarData } from '../../lib/datas';
 import { hobby, NOMES_TIPO, Situacao } from '../../lib/hobbies';
 import { cores } from '../../lib/tema';
@@ -21,7 +23,7 @@ const ROTULOS_ANTIGOS: Record<string, string> = {
   link: 'Link',
   fonte: 'Onde aprendi',
 };
-const CHAVES_ESPECIAIS = ['nota', 'deNovo', 'situacao'];
+const CHAVES_ESPECIAIS = ['nota', 'deNovo', 'situacao', 'foto', 'origem'];
 
 export default function PaginaDoTema() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,11 +37,14 @@ export default function PaginaDoTema() {
     removerTema,
     adicionarRegistro,
     removerRegistro,
+    sessao,
   } = useDados();
   const tema = temas.find((t) => t.id === id);
   const [tipo, setTipo] = useState<Registro['tipo']>('descoberta');
   const [texto, setTexto] = useState('');
   const [confirmar, setConfirmar] = useState(false);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [erroFoto, setErroFoto] = useState<string | null>(null);
 
   if (!carregado) return null;
   if (!tema) {
@@ -68,6 +73,32 @@ export default function PaginaDoTema() {
   const nota = notaDe(tema);
   const deNovo = deNovoDe(tema);
 
+  // Escolhe uma foto, envia para a nuvem e guarda no tema (apaga a antiga, se tinha).
+  async function trocarFoto() {
+    if (!tema || !sessao) return;
+    setErroFoto(null);
+    try {
+      const uri = await escolherFoto();
+      if (!uri) return;
+      setEnviandoFoto(true);
+      const caminho = await enviarFoto(sessao.user.id, uri);
+      const antiga = tema.detalhes?.foto;
+      mudarDetalhesTema(tema.id, { foto: caminho });
+      if (antiga) apagarFoto(antiga).catch(() => {});
+    } catch (e) {
+      setErroFoto(mensagemDeErroDaFoto(e));
+    } finally {
+      setEnviandoFoto(false);
+    }
+  }
+
+  function removerFoto() {
+    const antiga = tema?.detalhes?.foto;
+    if (!tema || !antiga) return;
+    mudarDetalhesTema(tema.id, { foto: undefined });
+    apagarFoto(antiga).catch(() => {});
+  }
+
   function salvarRegistro() {
     if (!tema || !texto.trim()) return;
     adicionarRegistro({ temaId: tema.id, categoria: tema.categoria, tipo, texto: texto.trim() });
@@ -91,6 +122,17 @@ export default function PaginaDoTema() {
           </Text>
         ) : null}
       </View>
+
+      {tema.detalhes?.foto ? <Foto caminho={tema.detalhes.foto} /> : null}
+      <View style={s.fotoBotoes}>
+        <Pressable onPress={trocarFoto} accessibilityRole="button" style={s.fotoBotao} disabled={enviandoFoto}>
+          <Text style={[s.fotoBotaoTexto, { color: h.corForte }]}>
+            {enviandoFoto ? 'Enviando foto…' : tema.detalhes?.foto ? 'Trocar foto' : '📷 Adicionar foto'}
+          </Text>
+        </Pressable>
+        {tema.detalhes?.foto && !enviandoFoto ? <BotaoApagar onApagar={removerFoto} /> : null}
+      </View>
+      {erroFoto && <Text style={s.erroFoto}>{erroFoto}</Text>}
 
       {detalhes.length > 0 && (
         <Cartao>
@@ -269,6 +311,10 @@ const s = StyleSheet.create({
   },
   pilulaTexto: { color: cores.texto, fontSize: 13 },
   passos: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  fotoBotoes: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: -6 },
+  fotoBotao: { paddingVertical: 6 },
+  fotoBotaoTexto: { fontSize: 15, fontWeight: '600' },
+  erroFoto: { fontSize: 13, color: cores.rosaForte },
   passo: {
     flex: 1,
     paddingVertical: 10,

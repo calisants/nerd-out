@@ -4,6 +4,7 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FotoMiniatura } from '../../components/foto';
 import { BarraProgresso, Botao, Capa, progressoDoLivro } from '../../components/ui';
 import { estrelas, notaDe, situacaoDe } from '../../lib/avaliacao';
 import { useDados } from '../../lib/dados';
@@ -76,7 +77,11 @@ export default function Estante() {
             return (
               <Link href={`/tema/${t.id}`} asChild>
                 <Pressable style={s.item}>
-                  <Capa livro={{ titulo: t.titulo }} largura={52} />
+                  {t.detalhes?.foto ? (
+                    <FotoMiniatura caminho={t.detalhes.foto} />
+                  ) : (
+                    <Capa livro={{ titulo: t.titulo }} largura={52} />
+                  )}
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={s.titulo} numberOfLines={2}>
                       {t.titulo}
