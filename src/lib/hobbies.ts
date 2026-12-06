@@ -436,6 +436,76 @@ export const HOBBIES: Hobby[] = [
       'Conserte algo que está guardado esperando conserto',
     ],
   },
+  {
+    id: 'ia',
+    nome: 'Engenheira de IA',
+    emoji: '🤖',
+    cor: cores.indigo,
+    corForte: cores.indigoForte,
+    sugestoes: [
+      {
+        id: 'ia-1',
+        tipo: 'projeto',
+        titulo: 'Um app que resolve um incômodo seu',
+        descricao:
+          'Escreva o problema numa frase (ex.: "esqueço de beber água") e só depois peça para a IA te ajudar a criar o app.',
+      },
+      {
+        id: 'ia-2',
+        tipo: 'tema',
+        titulo: 'O que faz um pedido (prompt) ser bom',
+        descricao:
+          'Peça a mesma coisa duas vezes: uma curta e outra com contexto, um exemplo e o formato da resposta. Compare.',
+      },
+      {
+        id: 'ia-3',
+        tipo: 'tema',
+        titulo: 'Como um modelo de linguagem escreve',
+        descricao:
+          'Ele escreve prevendo o próximo pedaço de texto (token). O vídeo "Large Language Models explained briefly", do canal 3Blue1Brown, mostra isso com desenhos.',
+      },
+      {
+        id: 'ia-4',
+        tipo: 'tema',
+        titulo: 'Por que a IA às vezes inventa coisas',
+        descricao:
+          'Entenda o que são "alucinações" e crie o hábito de conferir datas, nomes e números em outra fonte.',
+      },
+      {
+        id: 'ia-5',
+        tipo: 'tema',
+        titulo: 'Ada Lovelace e o primeiro programa',
+        descricao:
+          'Em 1843 ela publicou notas sobre a Máquina Analítica de Charles Babbage, com um passo a passo para calcular números de Bernoulli.',
+      },
+      {
+        id: 'ia-6',
+        tipo: 'tema',
+        titulo: 'Alan Turing e o "jogo da imitação"',
+        descricao:
+          'Leia sobre o artigo de 1950 em que ele perguntou "as máquinas podem pensar?" e propôs um teste para isso.',
+      },
+      {
+        id: 'ia-7',
+        tipo: 'projeto',
+        titulo: 'Um quiz sobre outro hobby seu',
+        descricao: 'Crie com a IA um joguinho de perguntas, por exemplo sobre mitologia grega ou sobre livros que você leu.',
+      },
+      {
+        id: 'ia-8',
+        tipo: 'experiencia',
+        titulo: 'Pedir para a IA explicar um código linha por linha',
+        descricao: 'Escolha um arquivo pequeno de um app que você criou e pergunte o que cada parte faz.',
+      },
+    ],
+    desafios: [
+      'Anote uma ideia de app para algo que te incomoda no dia a dia',
+      'Peça para a IA explicar um conceito como se você tivesse 10 anos',
+      'Confira uma resposta da IA em outra fonte',
+      'Mude uma cor ou um texto num app que você criou',
+      'Descubra o que significa uma destas siglas: API, LLM ou RAG',
+    ],
+  },
 ];
 
 export const HOBBY_POR_ID: Record<string, Hobby> = Object.fromEntries(HOBBIES.map((h) => [h.id, h]));

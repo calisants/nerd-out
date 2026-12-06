@@ -21,6 +21,8 @@ export const cores = {
   mentaForte: '#2E9C90',
   vinho: '#F3DDE6',
   vinhoForte: '#A4476E',
+  indigo: '#E3E6F8',
+  indigoForte: '#4F5BB8',
 };
 
 export const raio = 16;
