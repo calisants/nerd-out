@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { NovaSenha } from '../components/nova-senha';
 import { ProvedorDeDados, useDados } from '../lib/dados';
 import { cores } from '../lib/tema';
 
@@ -21,7 +22,7 @@ function AvisoNuvem() {
 }
 
 function Navegacao() {
-  const { sessao, verificandoLogin } = useDados();
+  const { sessao, verificandoLogin, trocandoSenha } = useDados();
 
   // Enquanto descobre se tem alguém logado, mostra só um "carregando".
   if (verificandoLogin) {
@@ -31,6 +32,9 @@ function Navegacao() {
       </View>
     );
   }
+
+  // Veio do link de "Esqueci minha senha": primeiro escolhe a senha nova.
+  if (sessao && trocandoSenha) return <NovaSenha />;
 
   const logado = !!sessao;
   return (

@@ -3,19 +3,50 @@
 // Assim, o que você anota no celular aparece no computador, e vice-versa.
 //
 // Como funciona: a tela muda na hora (sem esperar a internet) e, ao mesmo tempo,
-// a mudança é enviada para a nuvem. Se o envio falhar, aparece um aviso.
+// a mudança entra numa "fila de envio" guardada no aparelho e é enviada para a nuvem.
+// Sem internet, a fila espera e tenta de novo sozinha quando a conexão volta.
+// Uma cópia dos dados também fica no aparelho, para o app abrir mesmo sem internet.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { chaveDoDia } from './datas';
-import { supabase } from './supabase';
+import { supabase, veioDoLinkDeSenha } from './supabase';
 import type { Situacao, Sugestao } from './hobbies';
 import { statusDaSituacao } from './avaliacao';
 import type { Anotacao, Livro, Registro, StatusLivro, StatusTema, Tema } from './types';
 
 // Onde a primeira versão do app guardava tudo no aparelho (antes do login existir).
 const CHAVE_LOCAL_ANTIGA = 'nerd-out:v1';
+// Cópia dos dados e fila de envio, guardadas no aparelho, separadas por conta.
+const chaveCopia = (usuario: string) => `nerd-out:copia:${usuario}`;
+const chaveFila = (usuario: string) => `nerd-out:fila:${usuario}`;
+
+const AVISO_SEM_INTERNET =
+  'Sem internet. O que você registrar fica guardado neste aparelho e vai para a nuvem quando a conexão voltar.';
+
+// Uma mudança esperando para ir para a nuvem. Ex.: { tabela: 'nerdout_temas', acao: 'delete', id: 'abc' }
+type Envio = {
+  tabela: string;
+  acao: 'insert' | 'update' | 'upsert' | 'delete';
+  dados?: Record<string, unknown>;
+  id?: string;
+  ignorarRepetidos?: boolean;
+};
+
+function executar(e: Envio): PromiseLike<{ error: { message: string; code?: string } | null }> {
+  const tabela = supabase.from(e.tabela);
+  if (e.acao === 'insert') return tabela.insert(e.dados!);
+  if (e.acao === 'upsert') return tabela.upsert(e.dados!, { ignoreDuplicates: !!e.ignorarRepetidos });
+  if (e.acao === 'update') return tabela.update(e.dados!).eq('id', e.id!);
+  return tabela.delete().eq('id', e.id!);
+}
+
+// Erro de conexão (sem internet), e não um erro do banco de dados.
+function ehErroDeRede(msg: string) {
+  return /fetch|network|load failed|timed? ?out|offline/i.test(msg);
+}
 
 type Estado = {
   livros: Livro[];
@@ -35,6 +66,10 @@ type Valor = Estado & {
   entrar: (email: string, senha: string) => Promise<string | null>;
   criarConta: (email: string, senha: string) => Promise<{ erro: string | null; precisaConfirmar: boolean }>;
   sair: () => Promise<void>;
+  // "Esqueci minha senha": manda o link por e-mail; depois, a pessoa escolhe a senha nova.
+  pedirNovaSenha: (email: string) => Promise<string | null>;
+  trocandoSenha: boolean;
+  definirNovaSenha: (senha: string) => Promise<string | null>;
   adicionarLivro: (dados: Omit<Livro, 'id' | 'criadoEm' | 'paginaAtual'> & { paginaAtual?: number }) => Livro;
   mudarStatus: (id: string, status: StatusLivro) => void;
   atualizarPagina: (id: string, pagina: number) => void;
@@ -179,6 +214,7 @@ function traduzirErro(msg: string): string {
   if (m.includes('already registered')) return 'Esse e-mail já tem conta. Use "Entrar".';
   if (m.includes('password should be at least')) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (m.includes('invalid') && m.includes('email')) return 'Esse e-mail não parece válido.';
+  if (m.includes('should be different')) return 'A senha nova precisa ser diferente da antiga.';
   if (m.includes('rate limit')) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
   if (m.includes('fetch') || m.includes('network')) return 'Sem conexão com a internet.';
   return msg;
@@ -191,6 +227,7 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
   // Para qual conta os dados em "estado" foram carregados (evita mostrar dados de outra conta).
   const [dadosDaConta, setDadosDaConta] = useState<string | null>(null);
   const [erroNuvem, setErroNuvem] = useState<string | null>(null);
+  const [trocandoSenha, setTrocandoSenha] = useState(veioDoLinkDeSenha);
 
   // Cópia sempre atualizada do estado, para as ações lerem o valor mais recente.
   const estadoRef = useRef(estado);
@@ -204,19 +241,102 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
       setSessao(data.session);
       setVerificandoLogin(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_evento, novaSessao) => {
+    const { data } = supabase.auth.onAuthStateChange((evento, novaSessao) => {
       setSessao(novaSessao);
+      if (evento === 'PASSWORD_RECOVERY') setTrocandoSenha(true);
     });
     return () => data.subscription.unsubscribe();
   }, []);
 
   const usuarioId = sessao?.user.id;
 
-  // 2) Quando alguém entra, busca os dados dessa pessoa na nuvem.
+  // Fila de mudanças que ainda não chegaram na nuvem (fica guardada no aparelho).
+  const filaRef = useRef<Envio[]>([]);
+  const enviandoRef = useRef(false);
+  const usuarioRef = useRef<string | undefined>(undefined);
+  const semInternetRef = useRef(false);
+
+  const avisarSemInternet = useCallback((sem: boolean) => {
+    if (sem === semInternetRef.current) return;
+    semInternetRef.current = sem;
+    if (sem) setErroNuvem(AVISO_SEM_INTERNET);
+    else setErroNuvem((atual) => (atual === AVISO_SEM_INTERNET ? null : atual));
+  }, []);
+
+  // Envia a fila, na ordem. Sem internet, para e tenta de novo mais tarde.
+  const esvaziarFila = useCallback(async () => {
+    const usuario = usuarioRef.current;
+    if (enviandoRef.current || !usuario) return;
+    enviandoRef.current = true;
+    try {
+      while (filaRef.current.length && usuarioRef.current === usuario) {
+        const { error } = await executar(filaRef.current[0]);
+        if (error && ehErroDeRede(error.message)) {
+          avisarSemInternet(true);
+          return;
+        }
+        // 23505 = "já existe": a mudança já tinha chegado antes; pode seguir.
+        if (error && error.code !== '23505') {
+          setErroNuvem('Não consegui salvar na nuvem: ' + traduzirErro(error.message));
+        }
+        filaRef.current = filaRef.current.slice(1);
+        await AsyncStorage.setItem(chaveFila(usuario), JSON.stringify(filaRef.current));
+      }
+      avisarSemInternet(false);
+    } finally {
+      enviandoRef.current = false;
+    }
+  }, [avisarSemInternet]);
+
+  // Tenta de novo quando a internet volta, quando o app volta para a tela e a cada 20 segundos.
   useEffect(() => {
+    const tentar = () => {
+      if (filaRef.current.length) esvaziarFila();
+    };
+    const intervalo = setInterval(tentar, 20000);
+    const app = AppState.addEventListener('change', (e) => e === 'active' && tentar());
+    const web = Platform.OS === 'web' && typeof window !== 'undefined';
+    if (web) window.addEventListener('online', tentar);
+    return () => {
+      clearInterval(intervalo);
+      app.remove();
+      if (web) window.removeEventListener('online', tentar);
+    };
+  }, [esvaziarFila]);
+
+  // Guarda uma cópia dos dados no aparelho sempre que eles mudam.
+  useEffect(() => {
+    if (usuarioId && dadosDaConta === usuarioId) {
+      AsyncStorage.setItem(chaveCopia(usuarioId), JSON.stringify(estado)).catch(() => {});
+    }
+  }, [estado, dadosDaConta, usuarioId]);
+
+  // 2) Quando alguém entra: mostra a cópia do aparelho na hora, envia o que ficou
+  //    na fila e depois busca a versão da nuvem.
+  useEffect(() => {
+    usuarioRef.current = usuarioId;
+    filaRef.current = [];
+    semInternetRef.current = false;
     if (!usuarioId) return;
     let cancelado = false;
     (async () => {
+      const [copiaTexto, filaTexto] = await Promise.all([
+        AsyncStorage.getItem(chaveCopia(usuarioId)),
+        AsyncStorage.getItem(chaveFila(usuarioId)),
+      ]);
+      if (cancelado) return;
+      let temCopia = false;
+      try {
+        if (copiaTexto) {
+          setEstado({ ...vazio, ...JSON.parse(copiaTexto) });
+          setDadosDaConta(usuarioId);
+          temCopia = true;
+        }
+        if (filaTexto) filaRef.current = [...JSON.parse(filaTexto), ...filaRef.current];
+      } catch {
+        // Cópia estragada: ignora e busca tudo da nuvem.
+      }
+      await esvaziarFila();
       await migrarDadosLocais();
       const [livros, anotacoes, dias, perfil, temas, registros] = await Promise.all([
         supabase.from('nerdout_livros').select('*').order('criado_em', { ascending: false }),
@@ -228,7 +348,14 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
       ]);
       if (cancelado) return;
       const erro = livros.error ?? anotacoes.error ?? dias.error ?? perfil.error ?? temas.error ?? registros.error;
-      if (erro) setErroNuvem('Não consegui carregar seus dados: ' + traduzirErro(erro.message));
+      if (erro) {
+        if (ehErroDeRede(erro.message)) avisarSemInternet(true);
+        else setErroNuvem('Não consegui carregar seus dados: ' + traduzirErro(erro.message));
+        // Com a cópia do aparelho na tela, é melhor continuar com ela do que mostrar tudo vazio.
+        if (temCopia) return;
+      }
+      // Se ainda tem mudança esperando para subir, a tela já tem a versão mais nova.
+      if (filaRef.current.length && temCopia) return;
       setEstado({
         livros: (livros.data ?? []).map(linhaParaLivro),
         anotacoes: (anotacoes.data ?? []).map(linhaParaAnotacao),
@@ -243,13 +370,20 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
     return () => {
       cancelado = true;
     };
-  }, [usuarioId]);
+  }, [usuarioId, esvaziarFila, avisarSemInternet]);
 
-  // Envia uma mudança para a nuvem e avisa se der errado.
-  const enviar = useCallback(async (operacao: PromiseLike<{ error: { message: string } | null }>) => {
-    const { error } = await operacao;
-    if (error) setErroNuvem('Não consegui salvar na nuvem: ' + traduzirErro(error.message));
-  }, []);
+  // Coloca uma mudança na fila (guardada no aparelho) e tenta enviar para a nuvem.
+  const enviar = useCallback(
+    (envio: Envio) => {
+      const usuario = usuarioRef.current;
+      if (!usuario) return;
+      filaRef.current = [...filaRef.current, envio];
+      AsyncStorage.setItem(chaveFila(usuario), JSON.stringify(filaRef.current))
+        .catch(() => {})
+        .then(() => esvaziarFila());
+    },
+    [esvaziarFila],
+  );
 
   const carregado = !!usuarioId && dadosDaConta === usuarioId;
   const visivel = carregado ? estado : vazio;
@@ -259,22 +393,22 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
       const hoje = chaveDoDia(new Date());
       if (estadoRef.current.diasComLeitura.includes(hoje)) return;
       setEstado((e) => ({ ...e, diasComLeitura: [...e.diasComLeitura, hoje] }));
-      enviar(supabase.from('nerdout_dias_leitura').upsert({ dia: hoje }, { ignoreDuplicates: true }));
+      enviar({ tabela: 'nerdout_dias_leitura', acao: 'upsert', dados: { dia: hoje }, ignorarRepetidos: true });
     }
 
     function salvarLivro(livro: Livro) {
       setEstado((e) => ({ ...e, livros: e.livros.map((l) => (l.id === livro.id ? livro : l)) }));
-      enviar(supabase.from('nerdout_livros').update(livroParaLinha(livro)).eq('id', livro.id));
+      enviar({ tabela: 'nerdout_livros', acao: 'update', dados: livroParaLinha(livro), id: livro.id });
     }
 
     function salvarTema(tema: Tema) {
       setEstado((e) => ({ ...e, temas: e.temas.map((t) => (t.id === tema.id ? tema : t)) }));
-      enviar(supabase.from('nerdout_temas').update(temaParaLinha(tema)).eq('id', tema.id));
+      enviar({ tabela: 'nerdout_temas', acao: 'update', dados: temaParaLinha(tema), id: tema.id });
     }
 
     function criarTema(tema: Tema) {
       setEstado((e) => ({ ...e, temas: [tema, ...e.temas] }));
-      enviar(supabase.from('nerdout_temas').insert(temaParaLinha(tema)));
+      enviar({ tabela: 'nerdout_temas', acao: 'insert', dados: temaParaLinha(tema) });
       return tema;
     }
 
@@ -288,6 +422,7 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
 
       async entrar(email, senha) {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
+        if (!error) setTrocandoSenha(false); // entrou com a senha: não precisa trocar
         return error ? traduzirErro(error.message) : null;
       },
       async criarConta(email, senha) {
@@ -304,6 +439,19 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
       async sair() {
         await supabase.auth.signOut();
       },
+      async pedirNovaSenha(email) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: process.env.EXPO_PUBLIC_SITE_URL,
+        });
+        return error ? traduzirErro(error.message) : null;
+      },
+      trocandoSenha,
+      async definirNovaSenha(senha) {
+        const { error } = await supabase.auth.updateUser({ password: senha });
+        if (error) return traduzirErro(error.message);
+        setTrocandoSenha(false);
+        return null;
+      },
 
       adicionarLivro(dados) {
         const livro: Livro = {
@@ -314,7 +462,7 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
           terminadoEm: dados.status === 'lido' ? new Date().toISOString() : undefined,
         };
         setEstado((e) => ({ ...e, livros: [livro, ...e.livros] }));
-        enviar(supabase.from('nerdout_livros').insert(livroParaLinha(livro)));
+        enviar({ tabela: 'nerdout_livros', acao: 'insert', dados: livroParaLinha(livro) });
         return livro;
       },
       mudarStatus(id, status) {
@@ -343,23 +491,27 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
           anotacoes: e.anotacoes.filter((a) => a.livroId !== id),
         }));
         // As anotações do livro são apagadas junto na nuvem (on delete cascade).
-        enviar(supabase.from('nerdout_livros').delete().eq('id', id));
+        enviar({ tabela: 'nerdout_livros', acao: 'delete', id });
       },
       adicionarAnotacao(dados) {
         const anotacao: Anotacao = { ...dados, id: novoId(), criadoEm: new Date().toISOString() };
         setEstado((e) => ({ ...e, anotacoes: [anotacao, ...e.anotacoes] }));
-        enviar(supabase.from('nerdout_anotacoes').insert(anotacaoParaLinha(anotacao)));
+        enviar({ tabela: 'nerdout_anotacoes', acao: 'insert', dados: anotacaoParaLinha(anotacao) });
         registrarDiaDeHoje();
       },
       removerAnotacao(id) {
         setEstado((e) => ({ ...e, anotacoes: e.anotacoes.filter((a) => a.id !== id) }));
-        enviar(supabase.from('nerdout_anotacoes').delete().eq('id', id));
+        enviar({ tabela: 'nerdout_anotacoes', acao: 'delete', id });
       },
       marcarDiaDeLeitura: registrarDiaDeHoje,
 
       definirHobbies(hobbies) {
         setEstado((e) => ({ ...e, hobbies }));
-        enviar(supabase.from('nerdout_perfil').upsert({ hobbies, atualizado_em: new Date().toISOString() }));
+        enviar({
+          tabela: 'nerdout_perfil',
+          acao: 'upsert',
+          dados: { hobbies, atualizado_em: new Date().toISOString() },
+        });
       },
       salvarSugestao(hobbyId, sugestao) {
         const existente = estadoRef.current.temas.find((t) => t.sugestaoId === sugestao.id);
@@ -447,20 +599,20 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
           temas: e.temas.filter((t) => t.id !== id),
           registros: e.registros.filter((r) => r.temaId !== id),
         }));
-        enviar(supabase.from('nerdout_temas').delete().eq('id', id));
+        enviar({ tabela: 'nerdout_temas', acao: 'delete', id });
       },
       adicionarRegistro(dados) {
         const registro: Registro = { ...dados, id: novoId(), criadoEm: new Date().toISOString() };
         setEstado((e) => ({ ...e, registros: [registro, ...e.registros] }));
-        enviar(supabase.from('nerdout_registros').insert(registroParaLinha(registro)));
+        enviar({ tabela: 'nerdout_registros', acao: 'insert', dados: registroParaLinha(registro) });
         registrarDiaDeHoje();
       },
       removerRegistro(id) {
         setEstado((e) => ({ ...e, registros: e.registros.filter((r) => r.id !== id) }));
-        enviar(supabase.from('nerdout_registros').delete().eq('id', id));
+        enviar({ tabela: 'nerdout_registros', acao: 'delete', id });
       },
     };
-  }, [visivel, sessao, verificandoLogin, carregado, erroNuvem, enviar]);
+  }, [visivel, sessao, verificandoLogin, carregado, erroNuvem, enviar, trocandoSenha]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

@@ -7,7 +7,7 @@ import { useDados } from '../lib/dados';
 import { cores, raio } from '../lib/tema';
 
 export default function Entrar() {
-  const { entrar, criarConta } = useDados();
+  const { entrar, criarConta, pedirNovaSenha } = useDados();
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -31,6 +31,23 @@ export default function Entrar() {
       }
     }
     setEnviando(false);
+  }
+
+  async function esqueci() {
+    setErro(null);
+    setAviso(null);
+    if (!email.includes('@')) {
+      setErro('Escreva seu e-mail no campo acima e toque de novo em "Esqueci minha senha".');
+      return;
+    }
+    setEnviando(true);
+    const e = await pedirNovaSenha(email);
+    setEnviando(false);
+    if (e) setErro(e);
+    else
+      setAviso(
+        'Pronto! Se esse e-mail tiver conta, chega um link para criar uma senha nova. Abra o link e escolha a senha.',
+      );
   }
 
   const pronto = email.includes('@') && senha.length >= 6 && !enviando;
@@ -98,6 +115,11 @@ export default function Entrar() {
             onPress={confirmar}
             desativado={!pronto}
           />
+          {modo === 'entrar' && (
+            <Pressable onPress={esqueci} accessibilityRole="button" style={s.esqueci} disabled={enviando}>
+              <Text style={s.esqueciTexto}>Esqueci minha senha</Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -140,4 +162,6 @@ const s = StyleSheet.create({
   },
   erro: { color: cores.rosaForte, fontSize: 14 },
   aviso: { color: cores.verdeForte, fontSize: 14 },
+  esqueci: { alignSelf: 'center', paddingVertical: 10 },
+  esqueciTexto: { color: cores.lilasForte, fontSize: 15, fontWeight: '600' },
 });

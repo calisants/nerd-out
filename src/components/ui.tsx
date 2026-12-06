@@ -1,4 +1,5 @@
 // Peças visuais reaproveitadas em várias telas.
+import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 
 import { cores, raio } from '../lib/tema';
@@ -37,6 +38,29 @@ export function Botao({
     >
       <Text style={[estilos.botaoTexto, { color: corTexto }]}>{texto}</Text>
     </Pressable>
+  );
+}
+
+// "Apagar" que pergunta antes: o primeiro toque mostra "Apagar mesmo? Sim / Não".
+export function BotaoApagar({ onApagar }: { onApagar: () => void }) {
+  const [perguntando, setPerguntando] = useState(false);
+  if (!perguntando) {
+    return (
+      <Pressable onPress={() => setPerguntando(true)} accessibilityRole="button" hitSlop={8}>
+        <Text style={estilos.apagar}>Apagar</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={estilos.pergunta}>
+      <Text style={estilos.perguntaTexto}>Apagar mesmo?</Text>
+      <Pressable onPress={onApagar} accessibilityRole="button" hitSlop={8}>
+        <Text style={[estilos.apagar, { fontWeight: '700' }]}>Sim</Text>
+      </Pressable>
+      <Pressable onPress={() => setPerguntando(false)} accessibilityRole="button" hitSlop={8}>
+        <Text style={estilos.nao}>Não</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -80,6 +104,10 @@ export const estilos = StyleSheet.create({
   botaoTexto: { fontSize: 16, fontWeight: '600' },
   capa: { borderRadius: 6, backgroundColor: cores.lilas },
   capaVazia: { alignItems: 'center', justifyContent: 'center' },
+  apagar: { fontSize: 13, color: cores.rosaForte },
+  pergunta: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  perguntaTexto: { fontSize: 13, color: cores.texto },
+  nao: { fontSize: 13, color: cores.lilasForte, fontWeight: '700' },
   barraFundo: { height: 8, borderRadius: 4, backgroundColor: cores.borda, overflow: 'hidden' },
   barra: { height: 8, borderRadius: 4 },
 });

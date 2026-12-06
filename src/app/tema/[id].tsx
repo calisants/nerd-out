@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Estrelas, Opcoes } from '../../components/avaliacao';
-import { BarraProgresso, Botao, Cartao, Titulo } from '../../components/ui';
+import { BarraProgresso, Botao, BotaoApagar, Cartao, Titulo } from '../../components/ui';
 import { deNovoDe, notaDe, situacaoDe } from '../../lib/avaliacao';
 import { useDados } from '../../lib/dados';
 import { formatarData } from '../../lib/datas';
@@ -216,9 +216,7 @@ export default function PaginaDoTema() {
               <Text style={s.notaTexto}>{r.texto}</Text>
               <View style={s.notaRodape}>
                 <Text style={s.suavePequeno}>{formatarData(r.criadoEm)}</Text>
-                <Pressable onPress={() => removerRegistro(r.id)} accessibilityRole="button">
-                  <Text style={s.apagar}>Apagar</Text>
-                </Pressable>
+                <BotaoApagar onApagar={() => removerRegistro(r.id)} />
               </View>
             </View>
           ))}
@@ -303,6 +301,5 @@ const s = StyleSheet.create({
   },
   nota: { borderLeftWidth: 3, paddingLeft: 10, marginBottom: 14, gap: 4 },
   notaTexto: { fontSize: 15, color: cores.texto, lineHeight: 21 },
-  notaRodape: { flexDirection: 'row', justifyContent: 'space-between' },
-  apagar: { fontSize: 13, color: cores.rosaForte },
+  notaRodape: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });
