@@ -231,6 +231,7 @@ export default function Inicio() {
           texto={`Retrospectiva ${new Date().getFullYear()}`}
           onPress={() => router.push('/retrospectiva')}
         />
+        <LinhaMais emoji="👭" texto="Compartilhar conquistas" onPress={() => router.push('/compartilhar')} />
         <LinhaMais
           emoji="🧩"
           texto={`Escolher meus hobbies (${hobbies.length})`}

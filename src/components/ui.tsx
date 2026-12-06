@@ -43,18 +43,18 @@ export function Botao({
 }
 
 // "Apagar" que pergunta antes: o primeiro toque mostra "Apagar mesmo? Sim / Não".
-export function BotaoApagar({ onApagar }: { onApagar: () => void }) {
+export function BotaoApagar({ onApagar, texto = 'Apagar' }: { onApagar: () => void; texto?: string }) {
   const [perguntando, setPerguntando] = useState(false);
   if (!perguntando) {
     return (
       <Pressable onPress={() => setPerguntando(true)} accessibilityRole="button" hitSlop={8}>
-        <Text style={estilos.apagar}>Apagar</Text>
+        <Text style={estilos.apagar}>{texto}</Text>
       </Pressable>
     );
   }
   return (
     <View style={estilos.pergunta}>
-      <Text style={estilos.perguntaTexto}>Apagar mesmo?</Text>
+      <Text style={estilos.perguntaTexto}>{texto} mesmo?</Text>
       <Pressable onPress={onApagar} accessibilityRole="button" hitSlop={8}>
         <Text style={[estilos.apagar, { fontWeight: '700' }]}>Sim</Text>
       </Pressable>

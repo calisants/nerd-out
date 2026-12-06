@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NovaSenha } from '../components/nova-senha';
+import { useManterResumoAtualizado } from '../lib/amigas';
 import { ProvedorDeDados, useDados } from '../lib/dados';
 import '../lib/instalar'; // registra o service worker e o aviso de instalar (só no site)
 import { cores, modoEscuro } from '../lib/tema';
@@ -24,6 +25,7 @@ function AvisoNuvem() {
 
 function Navegacao() {
   const { sessao, verificandoLogin, trocandoSenha } = useDados();
+  useManterResumoAtualizado();
 
   // Enquanto descobre se tem alguém logado, mostra só um "carregando".
   if (verificandoLogin) {
@@ -67,6 +69,7 @@ function Navegacao() {
           <Stack.Screen name="hobbies" options={{ title: 'Meus hobbies', presentation: 'modal' }} />
           <Stack.Screen name="instalar" options={{ title: 'Instalar no celular' }} />
           <Stack.Screen name="retrospectiva" options={{ title: 'Retrospectiva' }} />
+          <Stack.Screen name="compartilhar" options={{ title: 'Compartilhar conquistas' }} />
         </Stack.Protected>
       </Stack>
     </>

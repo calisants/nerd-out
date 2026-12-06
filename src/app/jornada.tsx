@@ -46,6 +46,11 @@ export default function MinhaJornada() {
         <Text style={s.retroTexto}>→</Text>
       </Pressable>
 
+      <Pressable onPress={() => router.push('/compartilhar')} accessibilityRole="button" style={s.retro}>
+        <Text style={s.retroTexto}>👭 Compartilhar conquistas</Text>
+        <Text style={s.retroTexto}>→</Text>
+      </Pressable>
+
       <View style={s.periodos}>
         {(Object.keys(NOMES_PERIODO) as Periodo[]).map((p) => (
           <Pressable
