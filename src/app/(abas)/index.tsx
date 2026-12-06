@@ -1,7 +1,8 @@
 // Tela Início: "Seu repertório de curiosidades", no estilo da tela de referência.
 import { Link, router } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Opcoes } from '../../components/avaliacao';
 import { Rosca } from '../../components/graficos';
 import { BarraProgresso, Botao, Cartao, progressoDoLivro, Titulo } from '../../components/ui';
 import { useDados } from '../../lib/dados';
@@ -9,7 +10,8 @@ import { calcularSequencia, formatarData } from '../../lib/datas';
 import { itensPorHobby, hobbyFavorito, sugestoesPara } from '../../lib/estatisticas';
 import { hobby, HOBBIES } from '../../lib/hobbies';
 import { calcularConquistas, listarFeitos, noPeriodo } from '../../lib/jornada';
-import { cores, raio } from '../../lib/tema';
+import { estaInstalado } from '../../lib/instalar';
+import { Aparencia, aparenciaEscolhida, cores, modoEscuro, mudarAparencia, raio } from '../../lib/tema';
 
 function CartaoNumero({ rotulo, valor, fundo }: { rotulo: string; valor: string; fundo: string }) {
   return (
@@ -219,10 +221,39 @@ export default function Inicio() {
         )}
       </Cartao>
 
+      <Cartao>
+        <Titulo>Mais</Titulo>
+        {!estaInstalado() && (
+          <LinhaMais emoji="📲" texto="Instalar no celular" onPress={() => router.push('/instalar')} />
+        )}
+        <LinhaMais
+          emoji="✨"
+          texto={`Retrospectiva ${new Date().getFullYear()}`}
+          onPress={() => router.push('/retrospectiva')}
+        />
+        <LinhaMais emoji="👭" texto="Compartilhar conquistas" onPress={() => router.push('/compartilhar')} />
+        <LinhaMais
+          emoji="🧩"
+          texto={`Escolher meus hobbies (${hobbies.length})`}
+          onPress={() => router.push('/hobbies')}
+        />
+        {Platform.OS === 'web' && (
+          <View style={s.aparencia}>
+            <Text style={s.linhaTexto}>{modoEscuro ? '🌙' : '☀️'} Aparência</Text>
+            <Opcoes
+              opcoes={[
+                { valor: 'auto' as Aparencia, rotulo: 'Automático' },
+                { valor: 'claro' as Aparencia, rotulo: 'Claro' },
+                { valor: 'escuro' as Aparencia, rotulo: 'Escuro' },
+              ]}
+              valor={aparenciaEscolhida()}
+              onMudar={(v) => v !== aparenciaEscolhida() && mudarAparencia(v)}
+            />
+          </View>
+        )}
+      </Cartao>
+
       <View style={s.rodape}>
-        <Pressable onPress={() => router.push('/hobbies')} accessibilityRole="button">
-          <Text style={s.link}>Escolher meus hobbies ({hobbies.length})</Text>
-        </Pressable>
         <Text style={s.suavePequeno}>Conta: {sessao?.user.email}</Text>
         <Pressable onPress={sair} accessibilityRole="button">
           <Text style={s.sair}>Sair</Text>
@@ -232,7 +263,29 @@ export default function Inicio() {
   );
 }
 
+// Uma linha do cartão "Mais", ex.: "📲 Instalar no celular  →".
+function LinhaMais({ emoji, texto, onPress }: { emoji: string; texto: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={s.linha}>
+      <Text style={s.linhaTexto}>
+        {emoji} {texto}
+      </Text>
+      <Text style={s.link}>→</Text>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
+  linha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: cores.borda,
+  },
+  linhaTexto: { fontSize: 15, color: cores.texto, fontWeight: '600' },
+  aparencia: { gap: 10, paddingTop: 12 },
   carregando: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   tela: { padding: 16, gap: 16, maxWidth: 1000, width: '100%', alignSelf: 'center' },
   titulo: { fontSize: 24, fontWeight: '800', color: cores.texto },

@@ -59,7 +59,9 @@ export default function PaginaDoLivro() {
               onPress={() => mudarStatus(livro.id, st)}
               style={[s.pilula, ativo && { backgroundColor: cores.lilasForte, borderColor: cores.lilasForte }]}
             >
-              <Text style={[s.pilulaTexto, ativo && { color: '#FFFFFF', fontWeight: '700' }]}>{NOMES_STATUS[st]}</Text>
+              <Text style={[s.pilulaTexto, ativo && { color: cores.textoNoBotao, fontWeight: '700' }]}>
+                {NOMES_STATUS[st]}
+              </Text>
             </Pressable>
           );
         })}

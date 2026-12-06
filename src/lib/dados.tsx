@@ -12,6 +12,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { AppState, Platform } from 'react-native';
 
 import { chaveDoDia } from './datas';
+import { apagarFoto } from './fotos';
 import { supabase, veioDoLinkDeSenha } from './supabase';
 import type { Situacao, Sugestao } from './hobbies';
 import { statusDaSituacao } from './avaliacao';
@@ -594,6 +595,8 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
         registrarDiaDeHoje();
       },
       removerTema(id) {
+        const foto = estadoRef.current.temas.find((t) => t.id === id)?.detalhes?.foto;
+        if (foto) apagarFoto(foto).catch(() => {});
         setEstado((e) => ({
           ...e,
           temas: e.temas.filter((t) => t.id !== id),

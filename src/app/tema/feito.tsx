@@ -6,8 +6,10 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Estrelas, Opcoes } from '../../components/avaliacao';
+import { EscolherFoto } from '../../components/foto';
 import { Botao } from '../../components/ui';
 import { useDados } from '../../lib/dados';
+import { enviarFoto, mensagemDeErroDaFoto } from '../../lib/fotos';
 import { hobby, HOBBIES, Situacao, TipoSugestao } from '../../lib/hobbies';
 import { cores } from '../../lib/tema';
 
@@ -51,7 +53,7 @@ function lerData(texto: string): string | null {
 
 export default function JaFiz() {
   const params = useLocalSearchParams<{ hobby?: string }>();
-  const { hobbies, registrarFeito } = useDados();
+  const { hobbies, registrarFeito, sessao } = useDados();
   const [categoria, setCategoria] = useState(params.hobby ?? hobbies[0] ?? 'leitura');
   const [titulo, setTitulo] = useState('');
   const [situacao, setSituacao] = useState<Situacao>('feito');
@@ -61,14 +63,17 @@ export default function JaFiz() {
   const [mais, setMais] = useState(false); // mostra data e comentário
   const [data, setData] = useState(hojeTexto());
   const [comentario, setComentario] = useState('');
+  const [foto, setFoto] = useState<string | null>(null); // foto escolhida, ainda no aparelho
+  const [enviando, setEnviando] = useState(false);
+  const [erroFoto, setErroFoto] = useState<string | null>(null);
 
   const h = hobby(categoria);
   const dataIso = lerData(data);
   // Mostra primeiro os hobbies que a pessoa escolheu.
   const lista = [...HOBBIES].sort((a, b) => Number(hobbies.includes(b.id)) - Number(hobbies.includes(a.id)));
 
-  function salvar() {
-    if (!titulo.trim() || !dataIso) return;
+  async function salvar() {
+    if (!titulo.trim() || !dataIso || enviando) return;
     // Guarda só o que foi preenchido, e só os campos deste hobby.
     const guardar: Record<string, string> = {};
     for (const c of h.campos) {
@@ -77,6 +82,19 @@ export default function JaFiz() {
     }
     if (nota) guardar.nota = String(nota);
     if (deNovo && situacao !== 'andamento') guardar.deNovo = deNovo;
+    // Com foto: primeiro envia a foto; se não der, avisa e não salva (para não perder a foto).
+    if (foto && sessao) {
+      setEnviando(true);
+      setErroFoto(null);
+      try {
+        guardar.foto = await enviarFoto(sessao.user.id, foto);
+      } catch (e) {
+        setErroFoto(mensagemDeErroDaFoto(e) + ' Para salvar sem foto, toque em “Tirar foto”.');
+        setEnviando(false);
+        return;
+      }
+      setEnviando(false);
+    }
     const tema = registrarFeito({
       categoria,
       tipo: TIPO_DO_HOBBY[categoria] ?? 'tema',
@@ -187,8 +205,16 @@ export default function JaFiz() {
         </Pressable>
       )}
 
+      <Text style={s.rotulo}>Foto</Text>
+      <EscolherFoto uriLocal={foto} onMudar={setFoto} />
+      {erroFoto && <Text style={s.erro}>{erroFoto}</Text>}
+
       <Text style={s.dica}>Só o “O quê?” é obrigatório.</Text>
-      <Botao texto="Salvar" desativado={!titulo.trim() || !dataIso} onPress={salvar} />
+      <Botao
+        texto={enviando ? 'Enviando foto…' : 'Salvar'}
+        desativado={!titulo.trim() || !dataIso || enviando}
+        onPress={salvar}
+      />
     </ScrollView>
   );
 }

@@ -71,7 +71,7 @@ export function Roda({ fatias, giro, tamanho = 220 }: { fatias: Fatia[]; giro: A
                 <Path
                   d={caminhoFatia(r, r, r - 2, inicio, inicio + passo)}
                   fill={f.cor}
-                  stroke="#FFFFFF"
+                  stroke={cores.cartao}
                   strokeWidth={2}
                 />
                 <SvgText
@@ -86,7 +86,7 @@ export function Roda({ fatias, giro, tamanho = 220 }: { fatias: Fatia[]; giro: A
               </G>
             );
           })}
-          <Circle cx={r} cy={r} r={r * 0.18} fill="#FFFFFF" />
+          <Circle cx={r} cy={r} r={r * 0.18} fill={cores.cartao} />
         </Svg>
       </Animated.View>
     </View>
