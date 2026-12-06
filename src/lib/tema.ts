@@ -13,6 +13,14 @@ export const cores = {
   verdeForte: '#3E9E68',
   amarelo: '#FBF1D3',
   amareloForte: '#C9971C',
+  azul: '#DDEBFB',
+  azulForte: '#4A86D0',
+  laranja: '#FCE5D6',
+  laranjaForte: '#D9773A',
+  menta: '#D8F3F0',
+  mentaForte: '#2E9C90',
+  vinho: '#F3DDE6',
+  vinhoForte: '#A4476E',
 };
 
 export const raio = 16;

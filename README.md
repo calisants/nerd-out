@@ -1,18 +1,30 @@
 # Nerd Out
 
-Diário de hobbies para trocar o tempo de rede social por coisas que você gosta.
-Primeiro hobby: **leitura**. Funciona no navegador, no iPhone e no Android (feito com Expo).
+Diário de interesses e hobbies para aproveitar melhor o tempo longe das redes sociais.
+Você escolhe seus hobbies (livros, séries e filmes, culinária, mitologia, história, arte,
+música, atividades manuais), recebe sugestões de temas para estudar, receitas para testar,
+projetos para criar e experiências para viver, salva descobertas, escreve reflexões e
+gira a roleta de desafios quando bater vontade de abrir o TikTok.
+
+**Abrir o app:** https://calisants.github.io/nerd-out/
 
 ## Telas
 
-1. **Início**: 4 cartões (lidos este ano, lendo agora, sequência de dias, gênero favorito), livros em leitura e últimas anotações.
-2. **Minha estante**: livros em "Quero ler", "Lendo" e "Lido".
-3. **Página do livro**: capa, progresso por página, mudar status e anotações.
-4. **Nova anotação**: reflexão ou citação, com página e data automática.
-5. **Roleta de desafios**: sorteia um desafio curto de leitura.
+1. **Início**: "Seu repertório de curiosidades". 4 cartões (temas explorados, ideias salvas, sequência, categoria favorita), roleta de ideias, gráfico do repertório, últimos temas, sugestões e últimas descobertas.
+2. **Explorar**: sugestões por hobby, para salvar em "Meus temas".
+3. **Meus temas**: o que você salvou, em "Quero", "Explorando" e "Feitos". Cada tema tem progresso, descobertas e reflexões.
+4. **Livros**: estante com "Quero ler", "Lendo" e "Lido", página atual e anotações.
+5. **Roleta**: sorteia um desafio curto de um dos seus hobbies.
+6. **Meus hobbies**: escolha quais assuntos acompanhar (no rodapé do Início).
 
 Para adicionar um livro, digite o título: o app busca capa e autor no Google Books
 (e, se ele falhar, na Open Library). Também dá para adicionar à mão.
+
+## Como publicar uma nova versão do site
+
+```bash
+npm run publicar   # gera o site e envia para a branch gh-pages
+```
 
 ## Como rodar no seu computador
 

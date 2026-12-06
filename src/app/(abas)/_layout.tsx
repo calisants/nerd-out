@@ -18,9 +18,26 @@ export default function LayoutAbas() {
         sceneStyle: { backgroundColor: cores.fundo },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Início', headerTitle: 'Nerd Out', tabBarIcon: () => <Icone emoji="🏠" /> }} />
-      <Tabs.Screen name="estante" options={{ title: 'Estante', headerTitle: 'Minha estante', tabBarIcon: () => <Icone emoji="📚" /> }} />
-      <Tabs.Screen name="roleta" options={{ title: 'Roleta', headerTitle: 'Roleta de desafios', tabBarIcon: () => <Icone emoji="🎡" /> }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Início', headerTitle: 'Nerd Out', tabBarIcon: () => <Icone emoji="🏠" /> }}
+      />
+      <Tabs.Screen
+        name="explorar"
+        options={{ title: 'Explorar', headerTitle: 'Sugestões para explorar', tabBarIcon: () => <Icone emoji="🧭" /> }}
+      />
+      <Tabs.Screen
+        name="temas"
+        options={{ title: 'Temas', headerTitle: 'Meus temas', tabBarIcon: () => <Icone emoji="🗂️" /> }}
+      />
+      <Tabs.Screen
+        name="estante"
+        options={{ title: 'Livros', headerTitle: 'Minha estante', tabBarIcon: () => <Icone emoji="📚" /> }}
+      />
+      <Tabs.Screen
+        name="roleta"
+        options={{ title: 'Roleta', headerTitle: 'Roleta de desafios', tabBarIcon: () => <Icone emoji="🎡" /> }}
+      />
     </Tabs>
   );
 }

@@ -66,9 +66,29 @@ export default function NovoLivro() {
   if (manual) {
     return (
       <View style={s.tela}>
-        <TextInput style={[s.campo, { flex: 0 }]} placeholder="Título" placeholderTextColor={cores.textoSuave} value={mTitulo} onChangeText={setMTitulo} autoFocus />
-        <TextInput style={[s.campo, { flex: 0 }]} placeholder="Autor" placeholderTextColor={cores.textoSuave} value={mAutor} onChangeText={setMAutor} />
-        <TextInput style={[s.campo, { flex: 0 }]} placeholder="Número de páginas (opcional)" placeholderTextColor={cores.textoSuave} keyboardType="number-pad" value={mPaginas} onChangeText={setMPaginas} />
+        <TextInput
+          style={[s.campo, { flex: 0 }]}
+          placeholder="Título"
+          placeholderTextColor={cores.textoSuave}
+          value={mTitulo}
+          onChangeText={setMTitulo}
+          autoFocus
+        />
+        <TextInput
+          style={[s.campo, { flex: 0 }]}
+          placeholder="Autor"
+          placeholderTextColor={cores.textoSuave}
+          value={mAutor}
+          onChangeText={setMAutor}
+        />
+        <TextInput
+          style={[s.campo, { flex: 0 }]}
+          placeholder="Número de páginas (opcional)"
+          placeholderTextColor={cores.textoSuave}
+          keyboardType="number-pad"
+          value={mPaginas}
+          onChangeText={setMPaginas}
+        />
         <Botao
           texto="Continuar"
           desativado={!mTitulo.trim()}

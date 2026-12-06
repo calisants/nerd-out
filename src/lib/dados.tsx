@@ -10,7 +10,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 
 import { chaveDoDia } from './datas';
 import { supabase } from './supabase';
-import type { Anotacao, Livro, StatusLivro } from './types';
+import type { Sugestao } from './hobbies';
+import type { Anotacao, Livro, Registro, StatusLivro, StatusTema, Tema } from './types';
 
 // Onde a primeira versão do app guardava tudo no aparelho (antes do login existir).
 const CHAVE_LOCAL_ANTIGA = 'nerd-out:v1';
@@ -18,7 +19,10 @@ const CHAVE_LOCAL_ANTIGA = 'nerd-out:v1';
 type Estado = {
   livros: Livro[];
   anotacoes: Anotacao[];
-  diasComLeitura: string[]; // ex.: ["2026-12-04", "2026-12-05"]
+  diasComLeitura: string[]; // dias com alguma atividade, ex.: ["2026-12-04", "2026-12-05"]
+  hobbies: string[]; // hobbies que a pessoa escolheu seguir, ex.: ["leitura", "mitologia"]
+  temas: Tema[];
+  registros: Registro[];
 };
 
 type Valor = Estado & {
@@ -37,9 +41,17 @@ type Valor = Estado & {
   adicionarAnotacao: (dados: Omit<Anotacao, 'id' | 'criadoEm'>) => void;
   removerAnotacao: (id: string) => void;
   marcarDiaDeLeitura: () => void;
+  definirHobbies: (hobbies: string[]) => void;
+  salvarSugestao: (hobbyId: string, sugestao: Sugestao) => Tema;
+  adicionarTema: (dados: Pick<Tema, 'categoria' | 'tipo' | 'titulo' | 'descricao'>) => Tema;
+  mudarStatusTema: (id: string, status: StatusTema) => void;
+  atualizarProgressoTema: (id: string, progresso: number) => void;
+  removerTema: (id: string) => void;
+  adicionarRegistro: (dados: Omit<Registro, 'id' | 'criadoEm'>) => void;
+  removerRegistro: (id: string) => void;
 };
 
-const vazio: Estado = { livros: [], anotacoes: [], diasComLeitura: [] };
+const vazio: Estado = { livros: [], anotacoes: [], diasComLeitura: [], hobbies: [], temas: [], registros: [] };
 const Contexto = createContext<Valor | null>(null);
 
 function novoId() {
@@ -97,11 +109,61 @@ function linhaParaAnotacao(r: any): Anotacao {
   };
 }
 
+function temaParaLinha(t: Tema) {
+  return {
+    id: t.id,
+    categoria: t.categoria,
+    tipo: t.tipo,
+    titulo: t.titulo,
+    descricao: t.descricao ?? null,
+    status: t.status,
+    progresso: t.progresso,
+    sugestao_id: t.sugestaoId ?? null,
+    criado_em: t.criadoEm,
+    concluido_em: t.concluidoEm ?? null,
+  };
+}
+function linhaParaTema(r: any): Tema {
+  return {
+    id: r.id,
+    categoria: r.categoria,
+    tipo: r.tipo,
+    titulo: r.titulo,
+    descricao: r.descricao ?? undefined,
+    status: r.status,
+    progresso: r.progresso,
+    sugestaoId: r.sugestao_id ?? undefined,
+    criadoEm: r.criado_em,
+    concluidoEm: r.concluido_em ?? undefined,
+  };
+}
+function registroParaLinha(r: Registro) {
+  return {
+    id: r.id,
+    tema_id: r.temaId ?? null,
+    categoria: r.categoria,
+    tipo: r.tipo,
+    texto: r.texto,
+    criado_em: r.criadoEm,
+  };
+}
+function linhaParaRegistro(r: any): Registro {
+  return {
+    id: r.id,
+    temaId: r.tema_id ?? undefined,
+    categoria: r.categoria,
+    tipo: r.tipo,
+    texto: r.texto,
+    criadoEm: r.criado_em,
+  };
+}
+
 // Traduz as mensagens de erro mais comuns do login para português.
 function traduzirErro(msg: string): string {
   const m = msg.toLowerCase();
   if (m.includes('invalid login credentials')) return 'E-mail ou senha errados.';
-  if (m.includes('email not confirmed')) return 'Falta confirmar o e-mail. Abra o link que chegou na sua caixa de entrada.';
+  if (m.includes('email not confirmed'))
+    return 'Falta confirmar o e-mail. Abra o link que chegou na sua caixa de entrada.';
   if (m.includes('already registered')) return 'Esse e-mail já tem conta. Use "Entrar".';
   if (m.includes('password should be at least')) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (m.includes('invalid') && m.includes('email')) return 'Esse e-mail não parece válido.';
@@ -144,18 +206,25 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
     let cancelado = false;
     (async () => {
       await migrarDadosLocais();
-      const [livros, anotacoes, dias] = await Promise.all([
+      const [livros, anotacoes, dias, perfil, temas, registros] = await Promise.all([
         supabase.from('nerdout_livros').select('*').order('criado_em', { ascending: false }),
         supabase.from('nerdout_anotacoes').select('*').order('criado_em', { ascending: false }),
         supabase.from('nerdout_dias_leitura').select('dia'),
+        supabase.from('nerdout_perfil').select('hobbies').maybeSingle(),
+        supabase.from('nerdout_temas').select('*').order('criado_em', { ascending: false }),
+        supabase.from('nerdout_registros').select('*').order('criado_em', { ascending: false }),
       ]);
       if (cancelado) return;
-      const erro = livros.error ?? anotacoes.error ?? dias.error;
+      const erro = livros.error ?? anotacoes.error ?? dias.error ?? perfil.error ?? temas.error ?? registros.error;
       if (erro) setErroNuvem('Não consegui carregar seus dados: ' + traduzirErro(erro.message));
       setEstado({
         livros: (livros.data ?? []).map(linhaParaLivro),
         anotacoes: (anotacoes.data ?? []).map(linhaParaAnotacao),
         diasComLeitura: (dias.data ?? []).map((d: any) => d.dia),
+        // Quem ainda não escolheu hobbies começa só com Livros.
+        hobbies: perfil.data?.hobbies?.length ? perfil.data.hobbies : ['leitura'],
+        temas: (temas.data ?? []).map(linhaParaTema),
+        registros: (registros.data ?? []).map(linhaParaRegistro),
       });
       setDadosDaConta(usuarioId);
     })();
@@ -186,6 +255,17 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
       enviar(supabase.from('nerdout_livros').update(livroParaLinha(livro)).eq('id', livro.id));
     }
 
+    function salvarTema(tema: Tema) {
+      setEstado((e) => ({ ...e, temas: e.temas.map((t) => (t.id === tema.id ? tema : t)) }));
+      enviar(supabase.from('nerdout_temas').update(temaParaLinha(tema)).eq('id', tema.id));
+    }
+
+    function criarTema(tema: Tema) {
+      setEstado((e) => ({ ...e, temas: [tema, ...e.temas] }));
+      enviar(supabase.from('nerdout_temas').insert(temaParaLinha(tema)));
+      return tema;
+    }
+
     return {
       ...visivel,
       sessao,
@@ -199,7 +279,12 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
         return error ? traduzirErro(error.message) : null;
       },
       async criarConta(email, senha) {
-        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password: senha });
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password: senha,
+          // Depois de confirmar o e-mail, a pessoa volta para o site do app.
+          options: { emailRedirectTo: process.env.EXPO_PUBLIC_SITE_URL },
+        });
         if (error) return { erro: traduzirErro(error.message), precisaConfirmar: false };
         // Se o Supabase pede confirmação de e-mail, a conta é criada mas ainda sem sessão.
         return { erro: null, precisaConfirmar: !data.session };
@@ -259,6 +344,72 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
         enviar(supabase.from('nerdout_anotacoes').delete().eq('id', id));
       },
       marcarDiaDeLeitura: registrarDiaDeHoje,
+
+      definirHobbies(hobbies) {
+        setEstado((e) => ({ ...e, hobbies }));
+        enviar(supabase.from('nerdout_perfil').upsert({ hobbies, atualizado_em: new Date().toISOString() }));
+      },
+      salvarSugestao(hobbyId, sugestao) {
+        const existente = estadoRef.current.temas.find((t) => t.sugestaoId === sugestao.id);
+        if (existente) return existente;
+        return criarTema({
+          id: novoId(),
+          categoria: hobbyId,
+          tipo: sugestao.tipo,
+          titulo: sugestao.titulo,
+          descricao: sugestao.descricao,
+          status: 'quero',
+          progresso: 0,
+          sugestaoId: sugestao.id,
+          criadoEm: new Date().toISOString(),
+        });
+      },
+      adicionarTema(dados) {
+        return criarTema({ ...dados, id: novoId(), status: 'quero', progresso: 0, criadoEm: new Date().toISOString() });
+      },
+      mudarStatusTema(id, status) {
+        const t = estadoRef.current.temas.find((x) => x.id === id);
+        if (!t) return;
+        const terminou = status === 'explorado';
+        salvarTema({
+          ...t,
+          status,
+          progresso: terminou ? 100 : status === 'quero' ? 0 : Math.max(t.progresso, 10),
+          concluidoEm: terminou ? new Date().toISOString() : undefined,
+        });
+        if (status !== 'quero') registrarDiaDeHoje();
+      },
+      atualizarProgressoTema(id, progresso) {
+        const t = estadoRef.current.temas.find((x) => x.id === id);
+        if (!t) return;
+        const p = Math.max(0, Math.min(100, Math.round(progresso)));
+        const status: StatusTema = p >= 100 ? 'explorado' : p > 0 ? 'explorando' : t.status;
+        salvarTema({
+          ...t,
+          progresso: p,
+          status,
+          concluidoEm: status === 'explorado' ? (t.concluidoEm ?? new Date().toISOString()) : undefined,
+        });
+        registrarDiaDeHoje();
+      },
+      removerTema(id) {
+        setEstado((e) => ({
+          ...e,
+          temas: e.temas.filter((t) => t.id !== id),
+          registros: e.registros.filter((r) => r.temaId !== id),
+        }));
+        enviar(supabase.from('nerdout_temas').delete().eq('id', id));
+      },
+      adicionarRegistro(dados) {
+        const registro: Registro = { ...dados, id: novoId(), criadoEm: new Date().toISOString() };
+        setEstado((e) => ({ ...e, registros: [registro, ...e.registros] }));
+        enviar(supabase.from('nerdout_registros').insert(registroParaLinha(registro)));
+        registrarDiaDeHoje();
+      },
+      removerRegistro(id) {
+        setEstado((e) => ({ ...e, registros: e.registros.filter((r) => r.id !== id) }));
+        enviar(supabase.from('nerdout_registros').delete().eq('id', id));
+      },
     };
   }, [visivel, sessao, verificandoLogin, carregado, erroNuvem, enviar]);
 
@@ -283,9 +434,10 @@ async function migrarDadosLocais() {
       if (r.error) return;
     }
     if (antigo.diasComLeitura.length) {
-      const r = await supabase
-        .from('nerdout_dias_leitura')
-        .upsert(antigo.diasComLeitura.map((dia) => ({ dia })), { ignoreDuplicates: true });
+      const r = await supabase.from('nerdout_dias_leitura').upsert(
+        antigo.diasComLeitura.map((dia) => ({ dia })),
+        { ignoreDuplicates: true },
+      );
       if (r.error) return;
     }
     await AsyncStorage.removeItem(CHAVE_LOCAL_ANTIGA);

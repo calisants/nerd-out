@@ -71,7 +71,11 @@ export default function NovaAnotacao() {
         multiline
         value={texto}
         onChangeText={setTexto}
-        placeholder={tipo === 'reflexao' ? 'Ex.: Achei a protagonista muito parecida comigo quando…' : 'Ex.: “Tudo no mundo começou com um sim.”'}
+        placeholder={
+          tipo === 'reflexao'
+            ? 'Ex.: Achei a protagonista muito parecida comigo quando…'
+            : 'Ex.: “Tudo no mundo começou com um sim.”'
+        }
         placeholderTextColor={cores.textoSuave}
         autoFocus
       />

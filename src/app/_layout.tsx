@@ -54,6 +54,9 @@ function Navegacao() {
           <Stack.Screen name="livro/novo" options={{ title: 'Adicionar livro', presentation: 'modal' }} />
           <Stack.Screen name="livro/[id]" options={{ title: 'Livro' }} />
           <Stack.Screen name="livro/anotacao" options={{ title: 'Nova anotação', presentation: 'modal' }} />
+          <Stack.Screen name="tema/[id]" options={{ title: 'Tema' }} />
+          <Stack.Screen name="tema/novo" options={{ title: 'Criar tema', presentation: 'modal' }} />
+          <Stack.Screen name="hobbies" options={{ title: 'Meus hobbies', presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
     </>

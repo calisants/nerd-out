@@ -21,11 +21,19 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "bundler": "metro"
+      "bundler": "metro",
+      "name": "Nerd Out",
+      "shortName": "Nerd Out",
+      "lang": "pt-BR",
+      "themeColor": "#F7F5FB",
+      "backgroundColor": "#F7F5FB"
     },
     "plugins": [
       "expo-router"
     ],
-    "scheme": "nerdout"
+    "scheme": "nerdout",
+    "experiments": {
+      "baseUrl": "/nerd-out"
+    }
   }
 }

@@ -23,10 +23,8 @@ export function Botao({
   variante?: 'principal' | 'secundario' | 'perigo';
   desativado?: boolean;
 }) {
-  const fundo =
-    variante === 'principal' ? cores.lilasForte : variante === 'perigo' ? cores.rosa : cores.lilas;
-  const corTexto =
-    variante === 'principal' ? '#FFFFFF' : variante === 'perigo' ? cores.rosaForte : cores.lilasForte;
+  const fundo = variante === 'principal' ? cores.lilasForte : variante === 'perigo' ? cores.rosa : cores.lilas;
+  const corTexto = variante === 'principal' ? '#FFFFFF' : variante === 'perigo' ? cores.rosaForte : cores.lilasForte;
   return (
     <Pressable
       accessibilityRole="button"

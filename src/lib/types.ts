@@ -1,3 +1,5 @@
+import type { TipoSugestao } from './hobbies';
+
 // Os 3 lugares da estante onde um livro pode estar.
 export type StatusLivro = 'quero-ler' | 'lendo' | 'lido';
 
@@ -28,4 +30,39 @@ export const NOMES_STATUS: Record<StatusLivro, string> = {
   'quero-ler': 'Quero ler',
   lendo: 'Lendo',
   lido: 'Lido',
+};
+
+// ---- Vários hobbies ----
+
+export type StatusTema = 'quero' | 'explorando' | 'explorado';
+
+export const NOMES_STATUS_TEMA: Record<StatusTema, string> = {
+  quero: 'Quero explorar',
+  explorando: 'Explorando',
+  explorado: 'Explorado',
+};
+
+// Um tema é qualquer coisa que você quer explorar num hobby:
+// um assunto para estudar, uma receita, um projeto ou uma experiência.
+export type Tema = {
+  id: string;
+  categoria: string; // id do hobby, ex.: "mitologia"
+  tipo: TipoSugestao;
+  titulo: string;
+  descricao?: string;
+  status: StatusTema;
+  progresso: number; // 0 a 100
+  sugestaoId?: string;
+  criadoEm: string;
+  concluidoEm?: string;
+};
+
+// Uma descoberta (algo que você aprendeu) ou reflexão (o que você pensou).
+export type Registro = {
+  id: string;
+  temaId?: string;
+  categoria: string;
+  tipo: 'descoberta' | 'reflexao';
+  texto: string;
+  criadoEm: string;
 };

@@ -105,10 +105,25 @@ export default function Entrar() {
 }
 
 const s = StyleSheet.create({
-  tela: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 8, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  tela: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 24,
+    gap: 8,
+    maxWidth: 480,
+    width: '100%',
+    alignSelf: 'center',
+  },
   logo: { fontSize: 36, fontWeight: '800', color: cores.lilasForte, textAlign: 'center' },
   subtitulo: { fontSize: 16, color: cores.textoSuave, textAlign: 'center', marginBottom: 16 },
-  cartao: { backgroundColor: cores.cartao, borderRadius: raio, padding: 20, gap: 8, borderWidth: 1, borderColor: cores.borda },
+  cartao: {
+    backgroundColor: cores.cartao,
+    borderRadius: raio,
+    padding: 20,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: cores.borda,
+  },
   modos: { flexDirection: 'row', backgroundColor: cores.fundo, borderRadius: 999, padding: 4, marginBottom: 8 },
   modo: { flex: 1, paddingVertical: 10, borderRadius: 999, alignItems: 'center' },
   modoAtivo: { backgroundColor: cores.lilas },

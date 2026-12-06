@@ -42,9 +42,7 @@ export default function Estante() {
         data={lista}
         keyExtractor={(l) => l.id}
         contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
-        ListEmptyComponent={
-          <Text style={s.vazio}>Nenhum livro em “{NOMES_STATUS[aba]}” ainda.</Text>
-        }
+        ListEmptyComponent={<Text style={s.vazio}>Nenhum livro em “{NOMES_STATUS[aba]}” ainda.</Text>}
         renderItem={({ item }) => (
           <Link href={`/livro/${item.id}`} asChild>
             <Pressable style={s.item}>

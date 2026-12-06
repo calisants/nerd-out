@@ -14,8 +14,7 @@ export type ResultadoBusca = {
 const CHAVE_GOOGLE = process.env.EXPO_PUBLIC_GOOGLE_BOOKS_KEY;
 
 async function buscarNoGoogle(q: string): Promise<ResultadoBusca[]> {
-  let url =
-    'https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q=' + encodeURIComponent(q);
+  let url = 'https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q=' + encodeURIComponent(q);
   if (CHAVE_GOOGLE) url += '&key=' + CHAVE_GOOGLE;
   const resposta = await fetch(url);
   if (!resposta.ok) throw new Error('Google Books respondeu ' + resposta.status);
