@@ -1,0 +1,15 @@
+{
+  "name": "Nerd Out",
+  "short_name": "Nerd Out",
+  "description": "Diário de hobbies para trocar o tempo de rede social por coisas que você gosta.",
+  "lang": "pt-BR",
+  "start_url": "/nerd-out/",
+  "scope": "/nerd-out/",
+  "display": "standalone",
+  "background_color": "#F7F5FB",
+  "theme_color": "#F7F5FB",
+  "icons": [
+    { "src": "/nerd-out/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/nerd-out/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
