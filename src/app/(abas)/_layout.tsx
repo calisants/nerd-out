@@ -1,0 +1,26 @@
+import { Tabs } from 'expo-router/js-tabs';
+import { Text } from 'react-native';
+
+import { cores } from '../../lib/tema';
+
+function Icone({ emoji }: { emoji: string }) {
+  return <Text style={{ fontSize: 20 }}>{emoji}</Text>;
+}
+
+export default function LayoutAbas() {
+  return (
+    <Tabs
+      screenOptions={{
+        tabBarActiveTintColor: cores.lilasForte,
+        tabBarInactiveTintColor: cores.textoSuave,
+        headerStyle: { backgroundColor: cores.fundo },
+        headerTitleStyle: { color: cores.texto, fontWeight: '700' },
+        sceneStyle: { backgroundColor: cores.fundo },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: 'Início', headerTitle: 'Nerd Out', tabBarIcon: () => <Icone emoji="🏠" /> }} />
+      <Tabs.Screen name="estante" options={{ title: 'Estante', headerTitle: 'Minha estante', tabBarIcon: () => <Icone emoji="📚" /> }} />
+      <Tabs.Screen name="roleta" options={{ title: 'Roleta', headerTitle: 'Roleta de desafios', tabBarIcon: () => <Icone emoji="🎡" /> }} />
+    </Tabs>
+  );
+}
