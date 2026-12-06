@@ -9,6 +9,7 @@ import { useDados } from '../../lib/dados';
 import { calcularSequencia, formatarData } from '../../lib/datas';
 import { itensPorHobby, hobbyFavorito, sugestoesPara, temasExplorados } from '../../lib/estatisticas';
 import { hobby, HOBBIES, NOMES_TIPO, Sugestao } from '../../lib/hobbies';
+import { calcularConquistas, listarFeitos, noPeriodo } from '../../lib/jornada';
 import { cores, raio } from '../../lib/tema';
 
 function CartaoNumero({ rotulo, valor, fundo }: { rotulo: string; valor: string; fundo: string }) {
@@ -57,6 +58,9 @@ export default function Inicio() {
     cor: h.corForte,
   }));
   const sugestoes = sugestoesPara(hobbies, temas, 3);
+  const feitosNoMes = listarFeitos(livros, temas).filter((f) => noPeriodo(f.quando, 'mes')).length;
+  const conquistas = calcularConquistas({ livros, temas, registros, anotacoes, diasComLeitura });
+  const ganhas = conquistas.filter((c) => c.atual >= c.meta).length;
 
   // "Últimos temas" junta temas em andamento e livros sendo lidos.
   const ultimos = [
@@ -125,6 +129,18 @@ export default function Inicio() {
         />
         <CartaoNumero rotulo="Categoria favorita" valor={favorito ? favorito.nome : '—'} fundo={cores.amarelo} />
       </View>
+
+      <Pressable onPress={() => router.push('/jornada')} accessibilityRole="link" style={s.jornada}>
+        <Text style={{ fontSize: 28 }}>🏆</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={s.jornadaTitulo}>Minha jornada</Text>
+          <Text style={s.suave}>
+            {feitosNoMes} {feitosNoMes === 1 ? 'coisa feita' : 'coisas feitas'} este mês · {ganhas} de{' '}
+            {conquistas.length} conquistas
+          </Text>
+        </View>
+        <Text style={s.link}>Ver →</Text>
+      </Pressable>
 
       <View style={s.duasColunas}>
         <Cartao style={s.coluna}>
@@ -266,6 +282,17 @@ const s = StyleSheet.create({
   numero: { flexBasis: 150, flexGrow: 1, borderRadius: raio, padding: 14, gap: 4 },
   numeroRotulo: { fontSize: 13, color: cores.textoSuave },
   numeroValor: { fontSize: 22, fontWeight: '800', color: cores.texto },
+  jornada: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: cores.cartao,
+    borderRadius: raio,
+    borderWidth: 1,
+    borderColor: cores.amareloForte,
+    padding: 14,
+  },
+  jornadaTitulo: { fontSize: 17, fontWeight: '700', color: cores.texto },
   duasColunas: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   coluna: { flexBasis: 320, flexGrow: 1 },
   suave: { fontSize: 14, color: cores.textoSuave, lineHeight: 20 },

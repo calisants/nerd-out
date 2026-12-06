@@ -10,7 +10,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 
 import { chaveDoDia } from './datas';
 import { supabase } from './supabase';
-import type { Sugestao } from './hobbies';
+import type { Situacao, Sugestao } from './hobbies';
+import { statusDaSituacao } from './avaliacao';
 import type { Anotacao, Livro, Registro, StatusLivro, StatusTema, Tema } from './types';
 
 // Onde a primeira versão do app guardava tudo no aparelho (antes do login existir).
@@ -45,7 +46,14 @@ type Valor = Estado & {
   salvarSugestao: (hobbyId: string, sugestao: Sugestao) => Tema;
   adicionarTema: (dados: Pick<Tema, 'categoria' | 'tipo' | 'titulo' | 'descricao'>) => Tema;
   // Algo que você já fez: entra direto em "Feitos", com a data e os campos extras.
-  registrarFeito: (dados: Pick<Tema, 'categoria' | 'tipo' | 'titulo' | 'descricao' | 'detalhes' | 'concluidoEm'>) => Tema;
+  registrarFeito: (
+    dados: Pick<Tema, 'categoria' | 'tipo' | 'titulo' | 'descricao' | 'detalhes' | 'concluidoEm'> & {
+      situacao: Situacao;
+    },
+  ) => Tema;
+  // Muda a situação (ex.: Lendo -> Li -> Abandonei), a nota ou o "faria de novo?" de um tema.
+  mudarSituacaoTema: (id: string, situacao: 'quero' | Situacao) => void;
+  mudarDetalhesTema: (id: string, mudancas: Record<string, string | undefined>) => void;
   mudarStatusTema: (id: string, status: StatusTema) => void;
   atualizarProgressoTema: (id: string, progresso: number) => void;
   removerTema: (id: string) => void;
@@ -371,8 +379,42 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
       adicionarTema(dados) {
         return criarTema({ ...dados, id: novoId(), status: 'quero', progresso: 0, criadoEm: new Date().toISOString() });
       },
-      registrarFeito(dados) {
-        return criarTema({ ...dados, id: novoId(), status: 'explorado', progresso: 100, criadoEm: new Date().toISOString() });
+      registrarFeito({ situacao, ...dados }) {
+        const status = statusDaSituacao(situacao);
+        registrarDiaDeHoje();
+        return criarTema({
+          ...dados,
+          detalhes: { ...dados.detalhes, ...(situacao === 'parei' ? { situacao: 'parei' } : {}) },
+          id: novoId(),
+          status,
+          progresso: status === 'explorado' ? 100 : 10,
+          concluidoEm: status === 'explorado' ? dados.concluidoEm : undefined,
+          criadoEm: status === 'explorado' ? new Date().toISOString() : (dados.concluidoEm ?? new Date().toISOString()),
+        });
+      },
+      mudarSituacaoTema(id, situacao) {
+        const t = estadoRef.current.temas.find((x) => x.id === id);
+        if (!t) return;
+        const status = statusDaSituacao(situacao);
+        const { situacao: _antiga, ...resto } = t.detalhes ?? {};
+        salvarTema({
+          ...t,
+          status,
+          detalhes: situacao === 'parei' ? { ...resto, situacao: 'parei' } : resto,
+          progresso: status === 'explorado' ? 100 : status === 'quero' ? 0 : Math.max(t.progresso, 10),
+          concluidoEm: status === 'explorado' ? (t.concluidoEm ?? new Date().toISOString()) : undefined,
+        });
+        if (status !== 'quero') registrarDiaDeHoje();
+      },
+      mudarDetalhesTema(id, mudancas) {
+        const t = estadoRef.current.temas.find((x) => x.id === id);
+        if (!t) return;
+        const detalhes: Record<string, string> = { ...t.detalhes };
+        for (const [chave, valor] of Object.entries(mudancas)) {
+          if (valor) detalhes[chave] = valor;
+          else delete detalhes[chave];
+        }
+        salvarTema({ ...t, detalhes });
       },
       mudarStatusTema(id, status) {
         const t = estadoRef.current.temas.find((x) => x.id === id);

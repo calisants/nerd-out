@@ -6,6 +6,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { BarraProgresso, Botao } from '../../components/ui';
 import { useDados } from '../../lib/dados';
 import { hobby, HOBBIES, NOMES_TIPO } from '../../lib/hobbies';
+import { estrelas, notaDe, situacaoDe } from '../../lib/avaliacao';
 import { formatarData } from '../../lib/datas';
 import { cores, raio } from '../../lib/tema';
 import { NOMES_STATUS_TEMA, StatusTema } from '../../lib/types';
@@ -109,7 +110,13 @@ export default function MeusTemas() {
               </Text>
               {item.status === 'explorando' && <BarraProgresso valor={item.progresso / 100} cor={h.corForte} />}
               {item.status === 'explorado' && item.concluidoEm ? (
-                <Text style={s.data}>✓ {formatarData(item.concluidoEm)}</Text>
+                <Text style={s.data}>
+                  {situacaoDe(item) === 'parei' ? `✕ ${h.situacoes.parei}` : `✓ ${h.situacoes.feito}`} ·{' '}
+                  {formatarData(item.concluidoEm)}
+                  {notaDe(item) ? (
+                    <Text style={{ color: cores.amareloForte }}>{'  ' + estrelas(notaDe(item))}</Text>
+                  ) : null}
+                </Text>
               ) : null}
             </Pressable>
           );

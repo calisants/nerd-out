@@ -1,34 +1,37 @@
-// "Já fiz": registrar algo que você já fez num hobby (um app que criou, um prato, um filme…).
-// Vai direto para "Feitos", com a data e as perguntas próprias do hobby.
+// "Já fiz": registrar algo de um hobby (um livro, um app, um prato…) de forma rápida.
+// Perguntas: o quê, como está (ex.: Lendo / Li / Abandonei), estrelas, "faria de novo?"
+// e 1 ou 2 perguntas próprias do hobby. Data e comentário ficam escondidos até você pedir.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Estrelas, Opcoes } from '../../components/avaliacao';
 import { Botao } from '../../components/ui';
 import { useDados } from '../../lib/dados';
-import { hobby, HOBBIES, NOMES_TIPO, TipoSugestao } from '../../lib/hobbies';
+import { hobby, HOBBIES, Situacao, TipoSugestao } from '../../lib/hobbies';
 import { cores } from '../../lib/tema';
 
-// Tipo que já vem marcado para cada hobby (dá para trocar).
-const TIPO_INICIAL: Record<string, TipoSugestao> = {
+// Tipo que o registro recebe em cada hobby (aparece como etiqueta no tema).
+const TIPO_DO_HOBBY: Record<string, TipoSugestao> = {
   ia: 'projeto',
   manuais: 'projeto',
   arte: 'projeto',
   culinaria: 'receita',
   series: 'experiencia',
+  musica: 'experiencia',
 };
 
 // Exemplo de título para cada hobby.
 const EXEMPLO_TITULO: Record<string, string> = {
-  leitura: 'Ex.: Terminei "A hora da estrela"',
-  series: 'Ex.: Assisti "Cléo das 5 às 7"',
-  culinaria: 'Ex.: Fiz pão de fermentação natural',
-  mitologia: 'Ex.: Li sobre o mito de Perséfone',
-  historia: 'Ex.: Visitei o Museu Nacional',
-  arte: 'Ex.: Pintei uma aquarela do pôr do sol',
-  musica: 'Ex.: Ouvi "Clube da Esquina" inteiro',
-  manuais: 'Ex.: Terminei meu primeiro quadrado de crochê',
-  ia: 'Ex.: Criei o Nerd Out, meu diário de hobbies',
+  leitura: 'Ex.: A hora da estrela',
+  series: 'Ex.: Cléo das 5 às 7',
+  culinaria: 'Ex.: Pão de fermentação natural',
+  mitologia: 'Ex.: O mito de Perséfone',
+  historia: 'Ex.: A Revolta da Vacina',
+  arte: 'Ex.: Aquarela do pôr do sol',
+  musica: 'Ex.: Disco "Clube da Esquina"',
+  manuais: 'Ex.: Quadrado de crochê',
+  ia: 'Ex.: Nerd Out, meu diário de hobbies',
 };
 
 function hojeTexto() {
@@ -50,51 +53,49 @@ export default function JaFiz() {
   const params = useLocalSearchParams<{ hobby?: string }>();
   const { hobbies, registrarFeito } = useDados();
   const [categoria, setCategoria] = useState(params.hobby ?? hobbies[0] ?? 'leitura');
-  const [tipo, setTipo] = useState<TipoSugestao>(TIPO_INICIAL[categoria] ?? 'tema');
   const [titulo, setTitulo] = useState('');
-  const [data, setData] = useState(hojeTexto());
+  const [situacao, setSituacao] = useState<Situacao>('feito');
+  const [nota, setNota] = useState(0);
+  const [deNovo, setDeNovo] = useState<'sim' | 'nao' | null>(null);
   const [detalhes, setDetalhes] = useState<Record<string, string>>({});
-  const [descricao, setDescricao] = useState('');
+  const [mais, setMais] = useState(false); // mostra data e comentário
+  const [data, setData] = useState(hojeTexto());
+  const [comentario, setComentario] = useState('');
 
   const h = hobby(categoria);
   const dataIso = lerData(data);
   // Mostra primeiro os hobbies que a pessoa escolheu.
   const lista = [...HOBBIES].sort((a, b) => Number(hobbies.includes(b.id)) - Number(hobbies.includes(a.id)));
 
-  function escolherHobby(id: string) {
-    setCategoria(id);
-    setTipo(TIPO_INICIAL[id] ?? 'tema');
-  }
-
   function salvar() {
     if (!titulo.trim() || !dataIso) return;
-    // Guarda só os campos deste hobby que foram preenchidos.
-    const preenchidos: Record<string, string> = {};
+    // Guarda só o que foi preenchido, e só os campos deste hobby.
+    const guardar: Record<string, string> = {};
     for (const c of h.campos) {
       const v = detalhes[c.chave]?.trim();
-      if (v) preenchidos[c.chave] = v;
+      if (v) guardar[c.chave] = v;
     }
+    if (nota) guardar.nota = String(nota);
+    if (deNovo && situacao !== 'andamento') guardar.deNovo = deNovo;
     const tema = registrarFeito({
       categoria,
-      tipo,
+      tipo: TIPO_DO_HOBBY[categoria] ?? 'tema',
       titulo: titulo.trim(),
-      descricao: descricao.trim() || undefined,
-      detalhes: preenchidos,
+      descricao: comentario.trim() || undefined,
+      detalhes: guardar,
       concluidoEm: dataIso,
+      situacao,
     });
     router.replace(`/tema/${tema.id}`);
   }
 
   return (
     <ScrollView contentContainerStyle={s.tela} keyboardShouldPersistTaps="handled">
-      <Text style={s.intro}>Registre algo que você já fez. Fica guardado em Temas › Feitos.</Text>
-
-      <Text style={s.rotulo}>Hobby</Text>
       <View style={s.opcoes}>
         {lista.map((x) => (
           <Pressable
             key={x.id}
-            onPress={() => escolherHobby(x.id)}
+            onPress={() => setCategoria(x.id)}
             accessibilityRole="button"
             accessibilityState={{ selected: categoria === x.id }}
             style={[s.opcao, categoria === x.id && { backgroundColor: x.cor, borderColor: x.corForte }]}
@@ -106,7 +107,7 @@ export default function JaFiz() {
         ))}
       </View>
 
-      <Text style={s.rotulo}>O que você fez?</Text>
+      <Text style={s.rotulo}>O quê?</Text>
       <TextInput
         style={s.campo}
         value={titulo}
@@ -115,23 +116,36 @@ export default function JaFiz() {
         placeholderTextColor={cores.textoSuave}
       />
 
-      <Text style={s.rotulo}>Quando?</Text>
-      <TextInput
-        style={[s.campo, data && !dataIso && { borderColor: cores.rosaForte }]}
-        value={data}
-        onChangeText={setData}
-        placeholder="DD/MM/AAAA"
-        placeholderTextColor={cores.textoSuave}
-        keyboardType="numbers-and-punctuation"
-        maxLength={10}
+      <Opcoes
+        opcoes={(['andamento', 'feito', 'parei'] as Situacao[]).map((v) => ({ valor: v, rotulo: h.situacoes[v] }))}
+        valor={situacao}
+        onMudar={setSituacao}
+        corFundo={h.cor}
+        corBorda={h.corForte}
       />
-      {!dataIso && <Text style={s.erro}>Escreva a data assim: 05/12/2026</Text>}
+
+      <Text style={s.rotulo}>Nota</Text>
+      <Estrelas nota={nota} onMudar={setNota} />
+
+      {situacao !== 'andamento' && (
+        <>
+          <Text style={s.rotulo}>{h.deNovo}</Text>
+          <Opcoes
+            opcoes={[
+              { valor: 'sim' as const, rotulo: '👍 Sim' },
+              { valor: 'nao' as const, rotulo: '👎 Não' },
+            ]}
+            valor={deNovo}
+            onMudar={(v) => setDeNovo(deNovo === v ? null : v)}
+            corFundo={h.cor}
+            corBorda={h.corForte}
+          />
+        </>
+      )}
 
       {h.campos.map((c) => (
         <View key={c.chave} style={{ gap: 10 }}>
-          <Text style={s.rotulo}>
-            {c.rotulo} <Text style={s.opcional}>(opcional)</Text>
-          </Text>
+          <Text style={s.rotulo}>{c.rotulo}</Text>
           <TextInput
             style={s.campo}
             value={detalhes[c.chave] ?? ''}
@@ -144,48 +158,47 @@ export default function JaFiz() {
         </View>
       ))}
 
-      <Text style={s.rotulo}>
-        Como foi? O que aprendeu? <Text style={s.opcional}>(opcional)</Text>
-      </Text>
-      <TextInput
-        style={[s.campo, { minHeight: 90, textAlignVertical: 'top' }]}
-        multiline
-        value={descricao}
-        onChangeText={setDescricao}
-        placeholder={
-          categoria === 'ia'
-            ? 'Ex.: Aprendi a guardar dados na nuvem com o Supabase e a publicar um site no GitHub Pages.'
-            : 'Ex.: Foi mais fácil do que eu imaginava. Da próxima vez quero…'
-        }
-        placeholderTextColor={cores.textoSuave}
-      />
+      {mais ? (
+        <>
+          <Text style={s.rotulo}>Quando?</Text>
+          <TextInput
+            style={[s.campo, !dataIso && { borderColor: cores.rosaForte }]}
+            value={data}
+            onChangeText={setData}
+            placeholder="DD/MM/AAAA"
+            placeholderTextColor={cores.textoSuave}
+            keyboardType="numbers-and-punctuation"
+            maxLength={10}
+          />
+          {!dataIso && <Text style={s.erro}>Escreva a data assim: 05/12/2026</Text>}
+          <Text style={s.rotulo}>Comentário</Text>
+          <TextInput
+            style={[s.campo, { minHeight: 80, textAlignVertical: 'top' }]}
+            multiline
+            value={comentario}
+            onChangeText={setComentario}
+            placeholder="Ex.: Aprendi a guardar dados na nuvem."
+            placeholderTextColor={cores.textoSuave}
+          />
+        </>
+      ) : (
+        <Pressable onPress={() => setMais(true)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+          <Text style={s.link}>Data: hoje · + mudar data ou escrever comentário</Text>
+        </Pressable>
+      )}
 
-      <Text style={s.rotulo}>Tipo</Text>
-      <View style={s.opcoes}>
-        {(Object.keys(NOMES_TIPO) as TipoSugestao[]).map((t) => (
-          <Pressable
-            key={t}
-            onPress={() => setTipo(t)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: tipo === t }}
-            style={[s.opcao, tipo === t && { backgroundColor: h.cor, borderColor: h.corForte }]}
-          >
-            <Text style={s.opcaoTexto}>{NOMES_TIPO[t]}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <Botao texto="Salvar em Feitos" desativado={!titulo.trim() || !dataIso} onPress={salvar} />
+      <Text style={s.dica}>Só o “O quê?” é obrigatório.</Text>
+      <Botao texto="Salvar" desativado={!titulo.trim() || !dataIso} onPress={salvar} />
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
   tela: { padding: 16, gap: 10, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 40 },
-  intro: { fontSize: 15, color: cores.textoSuave, lineHeight: 21 },
-  rotulo: { fontSize: 15, fontWeight: '700', color: cores.texto, marginTop: 6 },
-  opcional: { fontSize: 13, fontWeight: '400', color: cores.textoSuave },
+  rotulo: { fontSize: 15, fontWeight: '700', color: cores.texto, marginTop: 8 },
+  dica: { fontSize: 13, color: cores.textoSuave, marginTop: 6 },
   erro: { fontSize: 13, color: cores.rosaForte },
+  link: { fontSize: 14, color: cores.lilasForte, fontWeight: '600' },
   opcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcao: {
     paddingHorizontal: 12,

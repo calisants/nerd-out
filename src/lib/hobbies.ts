@@ -22,16 +22,21 @@ export type Hobby = {
   corForte: string; // texto, barras e gráfico
   sugestoes: Sugestao[];
   desafios: string[];
-  // Perguntas extras de "Já fiz", próprias de cada hobby (todas opcionais).
-  campos: Campo[];
+  // Registro "Já fiz": poucas perguntas, com as palavras de cada hobby.
+  situacoes: Record<Situacao, string>; // ex.: { andamento: 'Lendo', feito: 'Li', parei: 'Abandonei' }
+  deNovo: string; // ex.: 'Leria de novo?'
+  campos: Campo[]; // 1 ou 2 perguntas próprias do hobby (opcionais)
+  // Como contar o que foi feito, no singular e no plural. Ex.: ['livro', 'livros'].
+  unidade: [string, string];
 };
 
 // Um campo extra para registrar algo que você já fez. Se for link, vira um link clicável.
 export type Campo = { chave: string; rotulo: string; exemplo: string; link?: boolean };
 
-const CAMPO_LINK: Campo = { chave: 'link', rotulo: 'Link', exemplo: 'https://…', link: true };
+// Como está: ainda fazendo, terminou, ou parou no meio.
+export type Situacao = 'andamento' | 'feito' | 'parei';
+
 const CAMPO_FONTE: Campo = { chave: 'fonte', rotulo: 'Onde aprendi', exemplo: 'Ex.: livro, vídeo, podcast, site' };
-const CAMPO_NOTA: Campo = { chave: 'nota', rotulo: 'Nota de 1 a 5', exemplo: 'Ex.: 4' };
 
 export const HOBBIES: Hobby[] = [
   {
@@ -40,7 +45,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '📚',
     cor: cores.lilas,
     corForte: cores.lilasForte,
-    campos: [{ chave: 'autor', rotulo: 'Autor(a)', exemplo: 'Ex.: Clarice Lispector' }, CAMPO_NOTA],
+    situacoes: { andamento: 'Lendo', feito: 'Li', parei: 'Abandonei' },
+    deNovo: 'Leria de novo?',
+    campos: [{ chave: 'autor', rotulo: 'Autor(a)', exemplo: 'Ex.: Clarice Lispector' }],
+    unidade: ['livro', 'livros'],
     sugestoes: [
       {
         id: 'lei-1',
@@ -94,7 +102,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎬',
     cor: cores.rosa,
     corForte: cores.rosaForte,
-    campos: [{ chave: 'onde', rotulo: 'Onde assisti', exemplo: 'Ex.: cinema, Netflix, Mubi' }, CAMPO_NOTA],
+    situacoes: { andamento: 'Assistindo', feito: 'Assisti', parei: 'Abandonei' },
+    deNovo: 'Assistiria de novo?',
+    campos: [{ chave: 'onde', rotulo: 'Onde assisti', exemplo: 'Ex.: cinema, Netflix, Mubi' }],
+    unidade: ['filme ou série', 'filmes e séries'],
     sugestoes: [
       {
         id: 'ser-1',
@@ -146,10 +157,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🍳',
     cor: cores.laranja,
     corForte: cores.laranjaForte,
-    campos: [
-      { chave: 'paraQuem', rotulo: 'Para quem cozinhei', exemplo: 'Ex.: almoço com a família' },
-      { ...CAMPO_LINK, rotulo: 'Link da receita' },
-    ],
+    unidade: ['receita', 'receitas'],
+    situacoes: { andamento: 'Testando', feito: 'Fiz', parei: 'Não deu certo' },
+    deNovo: 'Faria de novo?',
+    campos: [{ chave: 'link', rotulo: 'Link da receita', exemplo: 'https://…', link: true }],
     sugestoes: [
       {
         id: 'cul-1',
@@ -201,7 +212,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '⚡',
     cor: cores.amarelo,
     corForte: cores.amareloForte,
-    campos: [CAMPO_FONTE, CAMPO_LINK],
+    situacoes: { andamento: 'Estudando', feito: 'Estudei', parei: 'Parei' },
+    deNovo: 'Estudaria mais sobre isso?',
+    campos: [CAMPO_FONTE],
+    unidade: ['mito', 'mitos'],
     sugestoes: [
       {
         id: 'mit-1',
@@ -253,7 +267,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🏛️',
     cor: cores.azul,
     corForte: cores.azulForte,
-    campos: [CAMPO_FONTE, CAMPO_LINK],
+    situacoes: { andamento: 'Estudando', feito: 'Estudei', parei: 'Parei' },
+    deNovo: 'Estudaria mais sobre isso?',
+    campos: [CAMPO_FONTE],
+    unidade: ['tema', 'temas'],
     sugestoes: [
       {
         id: 'his-1',
@@ -306,10 +323,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎨',
     cor: cores.menta,
     corForte: cores.mentaForte,
-    campos: [
-      { chave: 'material', rotulo: 'Material usado', exemplo: 'Ex.: aquarela, lápis de cor' },
-      { ...CAMPO_LINK, rotulo: 'Link da foto' },
-    ],
+    unidade: ['obra', 'obras'],
+    situacoes: { andamento: 'Fazendo', feito: 'Terminei', parei: 'Parei' },
+    deNovo: 'Faria de novo?',
+    campos: [{ chave: 'material', rotulo: 'Material usado', exemplo: 'Ex.: aquarela, lápis de cor' }],
     sugestoes: [
       {
         id: 'art-1',
@@ -361,7 +378,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎵',
     cor: cores.verde,
     corForte: cores.verdeForte,
-    campos: [{ chave: 'artista', rotulo: 'Artista', exemplo: 'Ex.: Milton Nascimento' }, CAMPO_LINK],
+    situacoes: { andamento: 'Ouvindo', feito: 'Ouvi', parei: 'Parei' },
+    deNovo: 'Ouviria de novo?',
+    campos: [{ chave: 'artista', rotulo: 'Artista', exemplo: 'Ex.: Milton Nascimento' }],
+    unidade: ['descoberta', 'descobertas'],
     sugestoes: [
       {
         id: 'mus-1',
@@ -413,10 +433,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🧶',
     cor: cores.vinho,
     corForte: cores.vinhoForte,
-    campos: [
-      { chave: 'material', rotulo: 'Material usado', exemplo: 'Ex.: linha de algodão, agulha 3,5 mm' },
-      { chave: 'tempo', rotulo: 'Quanto tempo levou', exemplo: 'Ex.: 2 tardes' },
-    ],
+    unidade: ['projeto', 'projetos'],
+    situacoes: { andamento: 'Fazendo', feito: 'Terminei', parei: 'Parei' },
+    deNovo: 'Faria de novo?',
+    campos: [{ chave: 'material', rotulo: 'Material usado', exemplo: 'Ex.: linha de algodão, agulha 3,5 mm' }],
     sugestoes: [
       {
         id: 'man-1',
@@ -468,10 +488,12 @@ export const HOBBIES: Hobby[] = [
     emoji: '🤖',
     cor: cores.indigo,
     corForte: cores.indigoForte,
+    unidade: ['app ou projeto', 'apps e projetos'],
+    situacoes: { andamento: 'Criando', feito: 'Criei', parei: 'Parei' },
+    deNovo: 'Faria de novo?',
     campos: [
-      { ...CAMPO_LINK, rotulo: 'Link do app', exemplo: 'Ex.: https://calisants.github.io/nerd-out/' },
-      { chave: 'ferramentas', rotulo: 'Ferramentas usadas', exemplo: 'Ex.: Claude, Expo, Supabase, GitHub Pages' },
-      { chave: 'repositorio', rotulo: 'Link do código', exemplo: 'Ex.: https://github.com/…', link: true },
+      { chave: 'link', rotulo: 'Link do app', exemplo: 'Ex.: https://calisants.github.io/nerd-out/', link: true },
+      { chave: 'ferramentas', rotulo: 'Ferramentas usadas', exemplo: 'Ex.: Claude, Expo, Supabase' },
     ],
     sugestoes: [
       {
