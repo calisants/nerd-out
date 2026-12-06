@@ -1,7 +1,7 @@
 // Página de um tema: andamento, progresso e as descobertas e reflexões dele.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BarraProgresso, Botao, Cartao, Titulo } from '../../components/ui';
 import { useDados } from '../../lib/dados';
@@ -39,6 +39,10 @@ export default function PaginaDoTema() {
 
   const h = hobby(tema.categoria);
   const notas = registros.filter((r) => r.temaId === tema.id);
+  // Campos extras preenchidos em "Já fiz" (ex.: link do app, ferramentas usadas).
+  const detalhes = h.campos
+    .map((campo) => ({ campo, valor: tema.detalhes?.[campo.chave] ?? '' }))
+    .filter((d) => d.valor);
 
   function salvarRegistro() {
     if (!tema || !texto.trim()) return;
@@ -56,7 +60,31 @@ export default function PaginaDoTema() {
         </Text>
         <Text style={s.titulo}>{tema.titulo}</Text>
         {tema.descricao ? <Text style={s.descricao}>{tema.descricao}</Text> : null}
+        {tema.status === 'explorado' && tema.concluidoEm ? (
+          <Text style={s.feitoEm}>✓ Feito em {formatarData(tema.concluidoEm)}</Text>
+        ) : null}
       </View>
+
+      {detalhes.length > 0 && (
+        <Cartao>
+          {detalhes.map(({ campo, valor }) => (
+            <View key={campo.chave} style={s.detalhe}>
+              <Text style={s.detalheRotulo}>{campo.rotulo}</Text>
+              {campo.link && /^https?:\/\//i.test(valor) ? (
+                <Text
+                  style={[s.detalheValor, { color: h.corForte, textDecorationLine: 'underline' }]}
+                  accessibilityRole="link"
+                  onPress={() => Linking.openURL(valor)}
+                >
+                  {valor}
+                </Text>
+              ) : (
+                <Text style={s.detalheValor}>{valor}</Text>
+              )}
+            </View>
+          ))}
+        </Cartao>
+      )}
 
       <View style={s.status}>
         {(['quero', 'explorando', 'explorado'] as StatusTema[]).map((st) => {
@@ -173,6 +201,10 @@ const s = StyleSheet.create({
   etiqueta: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
   titulo: { fontSize: 22, fontWeight: '800', color: cores.texto },
   descricao: { fontSize: 15, color: cores.texto, lineHeight: 21 },
+  feitoEm: { fontSize: 14, fontWeight: '700', color: cores.verdeForte },
+  detalhe: { gap: 2, marginBottom: 10 },
+  detalheRotulo: { fontSize: 12, fontWeight: '700', color: cores.textoSuave, textTransform: 'uppercase' },
+  detalheValor: { fontSize: 15, color: cores.texto },
   suave: { fontSize: 15, color: cores.textoSuave },
   suavePequeno: { fontSize: 13, color: cores.textoSuave },
   status: { flexDirection: 'row', gap: 6 },

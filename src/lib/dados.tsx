@@ -44,6 +44,8 @@ type Valor = Estado & {
   definirHobbies: (hobbies: string[]) => void;
   salvarSugestao: (hobbyId: string, sugestao: Sugestao) => Tema;
   adicionarTema: (dados: Pick<Tema, 'categoria' | 'tipo' | 'titulo' | 'descricao'>) => Tema;
+  // Algo que você já fez: entra direto em "Feitos", com a data e os campos extras.
+  registrarFeito: (dados: Pick<Tema, 'categoria' | 'tipo' | 'titulo' | 'descricao' | 'detalhes' | 'concluidoEm'>) => Tema;
   mudarStatusTema: (id: string, status: StatusTema) => void;
   atualizarProgressoTema: (id: string, progresso: number) => void;
   removerTema: (id: string) => void;
@@ -121,6 +123,7 @@ function temaParaLinha(t: Tema) {
     sugestao_id: t.sugestaoId ?? null,
     criado_em: t.criadoEm,
     concluido_em: t.concluidoEm ?? null,
+    detalhes: t.detalhes ?? {},
   };
 }
 function linhaParaTema(r: any): Tema {
@@ -135,6 +138,7 @@ function linhaParaTema(r: any): Tema {
     sugestaoId: r.sugestao_id ?? undefined,
     criadoEm: r.criado_em,
     concluidoEm: r.concluido_em ?? undefined,
+    detalhes: r.detalhes ?? undefined,
   };
 }
 function registroParaLinha(r: Registro) {
@@ -366,6 +370,9 @@ export function ProvedorDeDados({ children }: { children: ReactNode }) {
       },
       adicionarTema(dados) {
         return criarTema({ ...dados, id: novoId(), status: 'quero', progresso: 0, criadoEm: new Date().toISOString() });
+      },
+      registrarFeito(dados) {
+        return criarTema({ ...dados, id: novoId(), status: 'explorado', progresso: 100, criadoEm: new Date().toISOString() });
       },
       mudarStatusTema(id, status) {
         const t = estadoRef.current.temas.find((x) => x.id === id);

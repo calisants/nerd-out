@@ -22,7 +22,16 @@ export type Hobby = {
   corForte: string; // texto, barras e gráfico
   sugestoes: Sugestao[];
   desafios: string[];
+  // Perguntas extras de "Já fiz", próprias de cada hobby (todas opcionais).
+  campos: Campo[];
 };
+
+// Um campo extra para registrar algo que você já fez. Se for link, vira um link clicável.
+export type Campo = { chave: string; rotulo: string; exemplo: string; link?: boolean };
+
+const CAMPO_LINK: Campo = { chave: 'link', rotulo: 'Link', exemplo: 'https://…', link: true };
+const CAMPO_FONTE: Campo = { chave: 'fonte', rotulo: 'Onde aprendi', exemplo: 'Ex.: livro, vídeo, podcast, site' };
+const CAMPO_NOTA: Campo = { chave: 'nota', rotulo: 'Nota de 1 a 5', exemplo: 'Ex.: 4' };
 
 export const HOBBIES: Hobby[] = [
   {
@@ -31,6 +40,7 @@ export const HOBBIES: Hobby[] = [
     emoji: '📚',
     cor: cores.lilas,
     corForte: cores.lilasForte,
+    campos: [{ chave: 'autor', rotulo: 'Autor(a)', exemplo: 'Ex.: Clarice Lispector' }, CAMPO_NOTA],
     sugestoes: [
       {
         id: 'lei-1',
@@ -84,6 +94,7 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎬',
     cor: cores.rosa,
     corForte: cores.rosaForte,
+    campos: [{ chave: 'onde', rotulo: 'Onde assisti', exemplo: 'Ex.: cinema, Netflix, Mubi' }, CAMPO_NOTA],
     sugestoes: [
       {
         id: 'ser-1',
@@ -135,6 +146,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🍳',
     cor: cores.laranja,
     corForte: cores.laranjaForte,
+    campos: [
+      { chave: 'paraQuem', rotulo: 'Para quem cozinhei', exemplo: 'Ex.: almoço com a família' },
+      { ...CAMPO_LINK, rotulo: 'Link da receita' },
+    ],
     sugestoes: [
       {
         id: 'cul-1',
@@ -186,6 +201,7 @@ export const HOBBIES: Hobby[] = [
     emoji: '⚡',
     cor: cores.amarelo,
     corForte: cores.amareloForte,
+    campos: [CAMPO_FONTE, CAMPO_LINK],
     sugestoes: [
       {
         id: 'mit-1',
@@ -237,6 +253,7 @@ export const HOBBIES: Hobby[] = [
     emoji: '🏛️',
     cor: cores.azul,
     corForte: cores.azulForte,
+    campos: [CAMPO_FONTE, CAMPO_LINK],
     sugestoes: [
       {
         id: 'his-1',
@@ -289,6 +306,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎨',
     cor: cores.menta,
     corForte: cores.mentaForte,
+    campos: [
+      { chave: 'material', rotulo: 'Material usado', exemplo: 'Ex.: aquarela, lápis de cor' },
+      { ...CAMPO_LINK, rotulo: 'Link da foto' },
+    ],
     sugestoes: [
       {
         id: 'art-1',
@@ -340,6 +361,7 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎵',
     cor: cores.verde,
     corForte: cores.verdeForte,
+    campos: [{ chave: 'artista', rotulo: 'Artista', exemplo: 'Ex.: Milton Nascimento' }, CAMPO_LINK],
     sugestoes: [
       {
         id: 'mus-1',
@@ -391,6 +413,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🧶',
     cor: cores.vinho,
     corForte: cores.vinhoForte,
+    campos: [
+      { chave: 'material', rotulo: 'Material usado', exemplo: 'Ex.: linha de algodão, agulha 3,5 mm' },
+      { chave: 'tempo', rotulo: 'Quanto tempo levou', exemplo: 'Ex.: 2 tardes' },
+    ],
     sugestoes: [
       {
         id: 'man-1',
@@ -442,6 +468,11 @@ export const HOBBIES: Hobby[] = [
     emoji: '🤖',
     cor: cores.indigo,
     corForte: cores.indigoForte,
+    campos: [
+      { ...CAMPO_LINK, rotulo: 'Link do app', exemplo: 'Ex.: https://calisants.github.io/nerd-out/' },
+      { chave: 'ferramentas', rotulo: 'Ferramentas usadas', exemplo: 'Ex.: Claude, Expo, Supabase, GitHub Pages' },
+      { chave: 'repositorio', rotulo: 'Link do código', exemplo: 'Ex.: https://github.com/…', link: true },
+    ],
     sugestoes: [
       {
         id: 'ia-1',
@@ -468,8 +499,7 @@ export const HOBBIES: Hobby[] = [
         id: 'ia-4',
         tipo: 'tema',
         titulo: 'Por que a IA às vezes inventa coisas',
-        descricao:
-          'Entenda o que são "alucinações" e crie o hábito de conferir datas, nomes e números em outra fonte.',
+        descricao: 'Entenda o que são "alucinações" e crie o hábito de conferir datas, nomes e números em outra fonte.',
       },
       {
         id: 'ia-5',
@@ -489,7 +519,8 @@ export const HOBBIES: Hobby[] = [
         id: 'ia-7',
         tipo: 'projeto',
         titulo: 'Um quiz sobre outro hobby seu',
-        descricao: 'Crie com a IA um joguinho de perguntas, por exemplo sobre mitologia grega ou sobre livros que você leu.',
+        descricao:
+          'Crie com a IA um joguinho de perguntas, por exemplo sobre mitologia grega ou sobre livros que você leu.',
       },
       {
         id: 'ia-8',
