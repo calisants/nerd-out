@@ -64,7 +64,7 @@ export default function MinhaJornada() {
           <Text style={[s.suave, { marginTop: 6 }]}>
             {comNota.length > 0 ? `Nota média: ${media.toFixed(1).replace('.', ',')} ★` : ''}
             {comNota.length > 0 && deNovo > 0 ? ' · ' : ''}
-            {deNovo > 0 ? `${deNovo} você faria de novo` : ''}
+            {deNovo > 0 ? `${deNovo} que você faria de novo` : ''}
           </Text>
         )}
         {porHobby.length > 0 && (

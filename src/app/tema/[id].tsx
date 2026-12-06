@@ -11,6 +11,7 @@ import { formatarData } from '../../lib/datas';
 import { hobby, NOMES_TIPO, Situacao } from '../../lib/hobbies';
 import { cores } from '../../lib/tema';
 import { Registro } from '../../lib/types';
+import { voltar } from '../../lib/navegacao';
 
 // Campos de versões antigas do registro, para continuar aparecendo se já foram preenchidos.
 const ROTULOS_ANTIGOS: Record<string, string> = {
@@ -232,7 +233,7 @@ export default function PaginaDoTema() {
             variante="perigo"
             onPress={() => {
               removerTema(tema.id);
-              router.back();
+              voltar('/temas');
             }}
           />
           <Botao texto="Cancelar" variante="secundario" onPress={() => setConfirmar(false)} />

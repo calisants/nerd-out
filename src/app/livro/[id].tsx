@@ -8,6 +8,7 @@ import { useDados } from '../../lib/dados';
 import { formatarData } from '../../lib/datas';
 import { cores } from '../../lib/tema';
 import { NOMES_STATUS, StatusLivro } from '../../lib/types';
+import { voltar } from '../../lib/navegacao';
 
 export default function PaginaDoLivro() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -115,7 +116,7 @@ export default function PaginaDoLivro() {
             variante="perigo"
             onPress={() => {
               removerLivro(livro.id);
-              router.back();
+              voltar('/estante');
             }}
           />
           <Botao texto="Cancelar" variante="secundario" onPress={() => setConfirmarRemocao(false)} />

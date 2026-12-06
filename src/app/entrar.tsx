@@ -39,7 +39,7 @@ export default function Entrar() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.tela} keyboardShouldPersistTaps="handled">
         <Text style={s.logo}>Nerd Out</Text>
-        <Text style={s.subtitulo}>Seu diário de leitura, no celular e no computador.</Text>
+        <Text style={s.subtitulo}>Seu diário de hobbies, no celular e no computador.</Text>
 
         <View style={s.cartao}>
           <View style={s.modos}>
