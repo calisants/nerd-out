@@ -11,10 +11,6 @@ export function itensPorHobby(livros: Livro[], temas: Tema[]) {
   return contagem;
 }
 
-export function temasExplorados(livros: Livro[], temas: Tema[]) {
-  return livros.filter((l) => l.status === 'lido').length + temas.filter((t) => t.status === 'explorado').length;
-}
-
 export function hobbyFavorito(livros: Livro[], temas: Tema[]) {
   const contagem = itensPorHobby(livros, temas);
   const id = Object.entries(contagem).sort((a, b) => b[1] - a[1])[0]?.[0];

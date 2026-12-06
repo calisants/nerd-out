@@ -1,27 +1,53 @@
 // Tela 2: Minha estante. Os livros separados em "Quero ler", "Lendo" e "Lido".
+// Inclui também os livros registrados pelo "✓ Já fiz" (que ficam guardados como temas de Livros).
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BarraProgresso, Botao, Capa, progressoDoLivro } from '../../components/ui';
+import { estrelas, notaDe, situacaoDe } from '../../lib/avaliacao';
 import { useDados } from '../../lib/dados';
 import { cores, raio } from '../../lib/tema';
-import { NOMES_STATUS, StatusLivro } from '../../lib/types';
+import { Livro, NOMES_STATUS, StatusLivro, StatusTema, Tema } from '../../lib/types';
 
 const ABAS: StatusLivro[] = ['quero-ler', 'lendo', 'lido'];
 const COR_ABA: Record<StatusLivro, string> = { 'quero-ler': cores.amarelo, lendo: cores.rosa, lido: cores.verde };
+const ABA_DO_TEMA: Record<StatusTema, StatusLivro> = { quero: 'quero-ler', explorando: 'lendo', explorado: 'lido' };
+
+// Um item da estante: um livro da estante ou um livro registrado pelo "Já fiz".
+type Item =
+  | { tipo: 'livro'; id: string; quando: string; livro: Livro }
+  | { tipo: 'tema'; id: string; quando: string; tema: Tema };
 
 export default function Estante() {
-  const { livros } = useDados();
+  const { livros, temas } = useDados();
   const [aba, setAba] = useState<StatusLivro>('lendo');
-  const lista = livros.filter((l) => l.status === aba);
+  const itens: (Item & { aba: StatusLivro })[] = [
+    ...livros.map((l) => ({
+      tipo: 'livro' as const,
+      id: l.id,
+      quando: l.terminadoEm ?? l.criadoEm,
+      livro: l,
+      aba: l.status,
+    })),
+    ...temas
+      .filter((t) => t.categoria === 'leitura')
+      .map((t) => ({
+        tipo: 'tema' as const,
+        id: t.id,
+        quando: t.concluidoEm ?? t.criadoEm,
+        tema: t,
+        aba: ABA_DO_TEMA[t.status],
+      })),
+  ];
+  const lista = itens.filter((i) => i.aba === aba).sort((a, b) => b.quando.localeCompare(a.quando));
 
   return (
     <View style={s.tela}>
       <View style={s.abas}>
         {ABAS.map((a) => {
           const ativa = a === aba;
-          const qtd = livros.filter((l) => l.status === a).length;
+          const qtd = itens.filter((i) => i.aba === a).length;
           return (
             <Pressable
               key={a}
@@ -40,25 +66,51 @@ export default function Estante() {
 
       <FlatList
         data={lista}
-        keyExtractor={(l) => l.id}
+        keyExtractor={(i) => i.id}
         contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
         ListEmptyComponent={<Text style={s.vazio}>Nenhum livro em “{NOMES_STATUS[aba]}” ainda.</Text>}
-        renderItem={({ item }) => (
-          <Link href={`/livro/${item.id}`} asChild>
-            <Pressable style={s.item}>
-              <Capa livro={item} largura={52} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={s.titulo} numberOfLines={2}>
-                  {item.titulo}
-                </Text>
-                <Text style={s.autor} numberOfLines={1}>
-                  {item.autor}
-                </Text>
-                {item.status === 'lendo' && <BarraProgresso valor={progressoDoLivro(item)} />}
-              </View>
-            </Pressable>
-          </Link>
-        )}
+        renderItem={({ item }) => {
+          if (item.tipo === 'tema') {
+            const t = item.tema;
+            const nota = notaDe(t);
+            return (
+              <Link href={`/tema/${t.id}`} asChild>
+                <Pressable style={s.item}>
+                  <Capa livro={{ titulo: t.titulo }} largura={52} />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={s.titulo} numberOfLines={2}>
+                      {t.titulo}
+                    </Text>
+                    {t.detalhes?.autor ? (
+                      <Text style={s.autor} numberOfLines={1}>
+                        {t.detalhes.autor}
+                      </Text>
+                    ) : null}
+                    {situacaoDe(t) === 'parei' && <Text style={s.autor}>✕ Abandonei</Text>}
+                    {nota ? <Text style={{ color: cores.amareloForte }}>{estrelas(nota)}</Text> : null}
+                  </View>
+                </Pressable>
+              </Link>
+            );
+          }
+          const l = item.livro;
+          return (
+            <Link href={`/livro/${l.id}`} asChild>
+              <Pressable style={s.item}>
+                <Capa livro={l} largura={52} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={s.titulo} numberOfLines={2}>
+                    {l.titulo}
+                  </Text>
+                  <Text style={s.autor} numberOfLines={1}>
+                    {l.autor}
+                  </Text>
+                  {l.status === 'lendo' && <BarraProgresso valor={progressoDoLivro(l)} />}
+                </View>
+              </Pressable>
+            </Link>
+          );
+        }}
       />
 
       <Botao texto="+ Adicionar livro" onPress={() => router.push('/livro/novo')} />

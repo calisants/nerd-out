@@ -1,5 +1,4 @@
 // Escolher quais hobbies acompanhar. As sugestões e a roleta usam só os escolhidos.
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +6,7 @@ import { Botao } from '../components/ui';
 import { useDados } from '../lib/dados';
 import { HOBBIES } from '../lib/hobbies';
 import { cores, raio } from '../lib/tema';
+import { voltar } from '../lib/navegacao';
 
 export default function EscolherHobbies() {
   const { hobbies, definirHobbies } = useDados();
@@ -48,7 +48,7 @@ export default function EscolherHobbies() {
         onPress={() => {
           // Mantém a ordem do catálogo, para a roleta ficar sempre igual.
           definirHobbies(HOBBIES.map((h) => h.id).filter((id) => escolhidos.includes(id)));
-          router.back();
+          voltar('/');
         }}
       />
     </ScrollView>

@@ -1,5 +1,5 @@
 // Tela 4: Nova anotação. Uma reflexão ou uma citação, com data automática.
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { Botao } from '../../components/ui';
 import { useDados } from '../../lib/dados';
 import { cores } from '../../lib/tema';
 import type { Anotacao } from '../../lib/types';
+import { voltar } from '../../lib/navegacao';
 
 export default function NovaAnotacao() {
   const { livroId } = useLocalSearchParams<{ livroId: string }>();
@@ -26,7 +27,7 @@ export default function NovaAnotacao() {
       texto: texto.trim(),
       pagina: Number.isNaN(numero) ? undefined : numero,
     });
-    router.back();
+    voltar(`/livro/${livro.id}`);
   }
 
   if (!livro) {

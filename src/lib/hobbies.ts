@@ -22,7 +22,21 @@ export type Hobby = {
   corForte: string; // texto, barras e gráfico
   sugestoes: Sugestao[];
   desafios: string[];
+  // Registro "Já fiz": poucas perguntas, com as palavras de cada hobby.
+  situacoes: Record<Situacao, string>; // ex.: { andamento: 'Lendo', feito: 'Li', parei: 'Abandonei' }
+  deNovo: string; // ex.: 'Leria de novo?'
+  campos: Campo[]; // 1 ou 2 perguntas próprias do hobby (opcionais)
+  // Como contar o que foi feito, no singular e no plural. Ex.: ['livro', 'livros'].
+  unidade: [string, string];
 };
+
+// Um campo extra para registrar algo que você já fez. Se for link, vira um link clicável.
+export type Campo = { chave: string; rotulo: string; exemplo: string; link?: boolean };
+
+// Como está: ainda fazendo, terminou, ou parou no meio.
+export type Situacao = 'andamento' | 'feito' | 'parei';
+
+const CAMPO_FONTE: Campo = { chave: 'fonte', rotulo: 'Onde aprendi', exemplo: 'Ex.: livro, vídeo, podcast, site' };
 
 export const HOBBIES: Hobby[] = [
   {
@@ -31,6 +45,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '📚',
     cor: cores.lilas,
     corForte: cores.lilasForte,
+    situacoes: { andamento: 'Lendo', feito: 'Li', parei: 'Abandonei' },
+    deNovo: 'Leria de novo?',
+    campos: [{ chave: 'autor', rotulo: 'Autor(a)', exemplo: 'Ex.: Clarice Lispector' }],
+    unidade: ['livro', 'livros'],
     sugestoes: [
       {
         id: 'lei-1',
@@ -84,6 +102,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎬',
     cor: cores.rosa,
     corForte: cores.rosaForte,
+    situacoes: { andamento: 'Assistindo', feito: 'Assisti', parei: 'Abandonei' },
+    deNovo: 'Assistiria de novo?',
+    campos: [{ chave: 'onde', rotulo: 'Onde assisti', exemplo: 'Ex.: cinema, Netflix, Mubi' }],
+    unidade: ['filme ou série', 'filmes e séries'],
     sugestoes: [
       {
         id: 'ser-1',
@@ -135,6 +157,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🍳',
     cor: cores.laranja,
     corForte: cores.laranjaForte,
+    unidade: ['receita', 'receitas'],
+    situacoes: { andamento: 'Testando', feito: 'Fiz', parei: 'Não deu certo' },
+    deNovo: 'Faria de novo?',
+    campos: [{ chave: 'link', rotulo: 'Link da receita', exemplo: 'https://…', link: true }],
     sugestoes: [
       {
         id: 'cul-1',
@@ -186,6 +212,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '⚡',
     cor: cores.amarelo,
     corForte: cores.amareloForte,
+    situacoes: { andamento: 'Estudando', feito: 'Estudei', parei: 'Parei' },
+    deNovo: 'Estudaria mais sobre isso?',
+    campos: [CAMPO_FONTE],
+    unidade: ['mito', 'mitos'],
     sugestoes: [
       {
         id: 'mit-1',
@@ -237,6 +267,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🏛️',
     cor: cores.azul,
     corForte: cores.azulForte,
+    situacoes: { andamento: 'Estudando', feito: 'Estudei', parei: 'Parei' },
+    deNovo: 'Estudaria mais sobre isso?',
+    campos: [CAMPO_FONTE],
+    unidade: ['tema', 'temas'],
     sugestoes: [
       {
         id: 'his-1',
@@ -289,6 +323,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎨',
     cor: cores.menta,
     corForte: cores.mentaForte,
+    unidade: ['obra', 'obras'],
+    situacoes: { andamento: 'Fazendo', feito: 'Terminei', parei: 'Parei' },
+    deNovo: 'Faria de novo?',
+    campos: [{ chave: 'material', rotulo: 'Material usado', exemplo: 'Ex.: aquarela, lápis de cor' }],
     sugestoes: [
       {
         id: 'art-1',
@@ -340,6 +378,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🎵',
     cor: cores.verde,
     corForte: cores.verdeForte,
+    situacoes: { andamento: 'Ouvindo', feito: 'Ouvi', parei: 'Parei' },
+    deNovo: 'Ouviria de novo?',
+    campos: [{ chave: 'artista', rotulo: 'Artista', exemplo: 'Ex.: Milton Nascimento' }],
+    unidade: ['descoberta', 'descobertas'],
     sugestoes: [
       {
         id: 'mus-1',
@@ -391,6 +433,10 @@ export const HOBBIES: Hobby[] = [
     emoji: '🧶',
     cor: cores.vinho,
     corForte: cores.vinhoForte,
+    unidade: ['projeto', 'projetos'],
+    situacoes: { andamento: 'Fazendo', feito: 'Terminei', parei: 'Parei' },
+    deNovo: 'Faria de novo?',
+    campos: [{ chave: 'material', rotulo: 'Material usado', exemplo: 'Ex.: linha de algodão, agulha 3,5 mm' }],
     sugestoes: [
       {
         id: 'man-1',
@@ -434,6 +480,83 @@ export const HOBBIES: Hobby[] = [
       'Separe os materiais para um projeto manual',
       'Assista a um tutorial curto de um ponto de crochê ou bordado',
       'Conserte algo que está guardado esperando conserto',
+    ],
+  },
+  {
+    id: 'ia',
+    nome: 'Engenheira de IA',
+    emoji: '🤖',
+    cor: cores.indigo,
+    corForte: cores.indigoForte,
+    unidade: ['app ou projeto', 'apps e projetos'],
+    situacoes: { andamento: 'Criando', feito: 'Criei', parei: 'Parei' },
+    deNovo: 'Faria de novo?',
+    campos: [
+      { chave: 'link', rotulo: 'Link do app', exemplo: 'Ex.: https://calisants.github.io/nerd-out/', link: true },
+      { chave: 'ferramentas', rotulo: 'Ferramentas usadas', exemplo: 'Ex.: Claude, Expo, Supabase' },
+    ],
+    sugestoes: [
+      {
+        id: 'ia-1',
+        tipo: 'projeto',
+        titulo: 'Um app que resolve um incômodo seu',
+        descricao:
+          'Escreva o problema numa frase (ex.: "esqueço de beber água") e só depois peça para a IA te ajudar a criar o app.',
+      },
+      {
+        id: 'ia-2',
+        tipo: 'tema',
+        titulo: 'O que faz um pedido (prompt) ser bom',
+        descricao:
+          'Peça a mesma coisa duas vezes: uma curta e outra com contexto, um exemplo e o formato da resposta. Compare.',
+      },
+      {
+        id: 'ia-3',
+        tipo: 'tema',
+        titulo: 'Como um modelo de linguagem escreve',
+        descricao:
+          'Ele escreve prevendo o próximo pedaço de texto (token). O vídeo "Large Language Models explained briefly", do canal 3Blue1Brown, mostra isso com desenhos.',
+      },
+      {
+        id: 'ia-4',
+        tipo: 'tema',
+        titulo: 'Por que a IA às vezes inventa coisas',
+        descricao: 'Entenda o que são "alucinações" e crie o hábito de conferir datas, nomes e números em outra fonte.',
+      },
+      {
+        id: 'ia-5',
+        tipo: 'tema',
+        titulo: 'Ada Lovelace e o primeiro programa',
+        descricao:
+          'Em 1843 ela publicou notas sobre a Máquina Analítica de Charles Babbage, com um passo a passo para calcular números de Bernoulli.',
+      },
+      {
+        id: 'ia-6',
+        tipo: 'tema',
+        titulo: 'Alan Turing e o "jogo da imitação"',
+        descricao:
+          'Leia sobre o artigo de 1950 em que ele perguntou "as máquinas podem pensar?" e propôs um teste para isso.',
+      },
+      {
+        id: 'ia-7',
+        tipo: 'projeto',
+        titulo: 'Um quiz sobre outro hobby seu',
+        descricao:
+          'Crie com a IA um joguinho de perguntas, por exemplo sobre mitologia grega ou sobre livros que você leu.',
+      },
+      {
+        id: 'ia-8',
+        tipo: 'experiencia',
+        titulo: 'Pedir para a IA explicar um código linha por linha',
+        descricao: 'Escolha um arquivo pequeno de um app que você criou e pergunte o que cada parte faz.',
+      },
+    ],
+    desafios: [
+      'Anote uma ideia de app para algo que te incomoda no dia a dia',
+      'Peça para a IA explicar um conceito como se você tivesse 10 anos',
+      'Confira uma resposta da IA em outra fonte',
+      'Mude uma cor ou um texto num app que você criou',
+      'Descubra o que significa uma destas siglas: API, LLM ou RAG',
     ],
   },
 ];

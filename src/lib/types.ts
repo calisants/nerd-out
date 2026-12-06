@@ -55,6 +55,7 @@ export type Tema = {
   sugestaoId?: string;
   criadoEm: string;
   concluidoEm?: string;
+  detalhes?: Record<string, string>; // respostas dos campos extras do hobby, ex.: { link: 'https://…' }
 };
 
 // Uma descoberta (algo que você aprendeu) ou reflexão (o que você pensou).

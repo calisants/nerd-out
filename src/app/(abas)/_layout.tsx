@@ -36,7 +36,7 @@ export default function LayoutAbas() {
       />
       <Tabs.Screen
         name="roleta"
-        options={{ title: 'Roleta', headerTitle: 'Roleta de desafios', tabBarIcon: () => <Icone emoji="🎡" /> }}
+        options={{ title: 'Roleta', headerTitle: 'Roleta', tabBarIcon: () => <Icone emoji="🎡" /> }}
       />
     </Tabs>
   );
