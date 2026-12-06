@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NovaSenha } from '../components/nova-senha';
 import { ProvedorDeDados, useDados } from '../lib/dados';
-import { cores } from '../lib/tema';
+import '../lib/instalar'; // registra o service worker e o aviso de instalar (só no site)
+import { cores, modoEscuro } from '../lib/tema';
 
 // Faixa que aparece no topo quando algo não foi salvo na nuvem.
 function AvisoNuvem() {
@@ -47,6 +48,7 @@ function Navegacao() {
           headerTitleStyle: { color: cores.texto },
           contentStyle: { backgroundColor: cores.fundo },
           headerBackTitle: 'Voltar',
+          headerShadowVisible: false,
         }}
       >
         {/* Sem login: só a tela de entrar. Com login: o app todo. */}
@@ -63,6 +65,7 @@ function Navegacao() {
           <Stack.Screen name="tema/feito" options={{ title: 'Registrar o que já fiz', presentation: 'modal' }} />
           <Stack.Screen name="jornada" options={{ title: 'Minha jornada' }} />
           <Stack.Screen name="hobbies" options={{ title: 'Meus hobbies', presentation: 'modal' }} />
+          <Stack.Screen name="instalar" options={{ title: 'Instalar no celular' }} />
         </Stack.Protected>
       </Stack>
     </>
@@ -72,7 +75,7 @@ function Navegacao() {
 export default function LayoutRaiz() {
   return (
     <ProvedorDeDados>
-      <StatusBar style="dark" />
+      <StatusBar style={modoEscuro ? 'light' : 'dark'} />
       <Navegacao />
     </ProvedorDeDados>
   );

@@ -16,6 +16,8 @@ export default function LayoutAbas() {
         headerStyle: { backgroundColor: cores.fundo },
         headerTitleStyle: { color: cores.texto, fontWeight: '700' },
         sceneStyle: { backgroundColor: cores.fundo },
+        tabBarStyle: { backgroundColor: cores.cartao, borderTopColor: cores.borda },
+        headerShadowVisible: false,
       }}
     >
       <Tabs.Screen

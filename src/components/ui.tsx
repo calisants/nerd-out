@@ -25,7 +25,8 @@ export function Botao({
   desativado?: boolean;
 }) {
   const fundo = variante === 'principal' ? cores.lilasForte : variante === 'perigo' ? cores.rosa : cores.lilas;
-  const corTexto = variante === 'principal' ? '#FFFFFF' : variante === 'perigo' ? cores.rosaForte : cores.lilasForte;
+  const corTexto =
+    variante === 'principal' ? cores.textoNoBotao : variante === 'perigo' ? cores.rosaForte : cores.lilasForte;
   return (
     <Pressable
       accessibilityRole="button"
