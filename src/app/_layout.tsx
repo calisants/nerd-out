@@ -66,6 +66,7 @@ function Navegacao() {
           <Stack.Screen name="jornada" options={{ title: 'Minha jornada' }} />
           <Stack.Screen name="hobbies" options={{ title: 'Meus hobbies', presentation: 'modal' }} />
           <Stack.Screen name="instalar" options={{ title: 'Instalar no celular' }} />
+          <Stack.Screen name="retrospectiva" options={{ title: 'Retrospectiva' }} />
         </Stack.Protected>
       </Stack>
     </>

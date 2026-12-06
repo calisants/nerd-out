@@ -227,6 +227,11 @@ export default function Inicio() {
           <LinhaMais emoji="📲" texto="Instalar no celular" onPress={() => router.push('/instalar')} />
         )}
         <LinhaMais
+          emoji="✨"
+          texto={`Retrospectiva ${new Date().getFullYear()}`}
+          onPress={() => router.push('/retrospectiva')}
+        />
+        <LinhaMais
           emoji="🧩"
           texto={`Escolher meus hobbies (${hobbies.length})`}
           onPress={() => router.push('/hobbies')}

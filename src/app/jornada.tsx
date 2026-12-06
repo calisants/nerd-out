@@ -41,6 +41,11 @@ export default function MinhaJornada() {
 
   return (
     <ScrollView contentContainerStyle={s.tela}>
+      <Pressable onPress={() => router.push('/retrospectiva')} accessibilityRole="button" style={s.retro}>
+        <Text style={s.retroTexto}>✨ Ver minha retrospectiva {new Date().getFullYear()}</Text>
+        <Text style={s.retroTexto}>→</Text>
+      </Pressable>
+
       <View style={s.periodos}>
         {(Object.keys(NOMES_PERIODO) as Periodo[]).map((p) => (
           <Pressable
@@ -167,6 +172,17 @@ export default function MinhaJornada() {
 const s = StyleSheet.create({
   tela: { padding: 16, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 40 },
   periodos: { flexDirection: 'row', gap: 6 },
+  retro: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: cores.cartao,
+    borderRadius: raio,
+    borderWidth: 1,
+    borderColor: cores.lilasForte,
+    padding: 14,
+  },
+  retroTexto: { fontSize: 15, fontWeight: '700', color: cores.lilasForte },
   periodo: {
     flex: 1,
     paddingVertical: 10,
