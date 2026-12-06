@@ -1,5 +1,5 @@
 // Tela 5: Roleta de desafios. Para usar quando der vontade de abrir o TikTok.
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Animated, Easing, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Botao, Cartao } from '../../components/ui';
@@ -16,22 +16,31 @@ const CORES_FORTES: Record<string, string> = {
   amarelo: cores.amareloForte,
 };
 
+// Fica fora do componente porque sorteio é aleatório (não deve rodar ao desenhar a tela).
+function sortear() {
+  return {
+    indice: Math.floor(Math.random() * DESAFIOS.length),
+    voltasExtras: 3 + Math.random() * 2, // 3 a 5 voltas, para parecer de verdade
+  };
+}
+
 export default function Roleta() {
   const { marcarDiaDeLeitura } = useDados();
-  const giro = useRef(new Animated.Value(0)).current;
-  const voltas = useRef(0);
+  const [giro] = useState(() => new Animated.Value(0));
+  const [voltas, setVoltas] = useState(0);
   const [girando, setGirando] = useState(false);
   const [sorteado, setSorteado] = useState<number | null>(null);
   const [feito, setFeito] = useState(false);
 
   function girar() {
-    const indice = Math.floor(Math.random() * DESAFIOS.length);
-    voltas.current += 3 + Math.random() * 2; // 3 a 5 voltas, para parecer de verdade
+    const { indice, voltasExtras } = sortear();
+    const destino = voltas + voltasExtras;
+    setVoltas(destino);
     setGirando(true);
     setSorteado(null);
     setFeito(false);
     Animated.timing(giro, {
-      toValue: voltas.current,
+      toValue: destino,
       duration: 1800,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
